@@ -735,7 +735,7 @@ TIME                          : ${postTime}`;
 
                   <div>
                      {/* Top Header */}
-                     <div className="flex justify-between items-start mb-1">
+                     <div className="flex justify-between items-start mb-2">
                         <div className="flex flex-col">
                            <h1 className="text-[#0018a8] font-bold text-[32px] tracking-tight leading-none mb-1 font-sans">Deutsche Bank</h1>
                            <h2 className="text-[#0099cc] font-semibold text-[18px] tracking-tight leading-none mb-2 font-sans">Global Transaction Banking</h2>
@@ -743,7 +743,7 @@ TIME                          : ${postTime}`;
                               <div><span className="font-semibold text-gray-700">Date:</span> {tableDateStr}</div>
                               <div><span className="font-semibold text-gray-700">Sender:</span> <span className="font-bold">{institution.accountName}</span></div>
                               <div className="text-gray-600">{institution.address}</div>
-                              <div><span className="font-semibold text-gray-700">IBAN:</span> <span className="font-mono font-medium">DE43500700100{institution.accountNumber}</span></div>
+                              <div><span className="font-semibold text-gray-700">IBAN:</span> <span className="font-mono font-medium">{institution.accountCode ? `${institution.accountCode}${institution.accountNumber}` : `DE43500700100${institution.accountNumber}`}</span></div>
                            </div>
                         </div>
 
@@ -755,13 +755,6 @@ TIME                          : ${postTime}`;
                            />
                            <h2 className="text-sm font-sans font-bold text-gray-900 leading-tight">Deutsche Bank AG</h2>
                            <div className="text-[11px] text-gray-600">Taunusanlage 12, 60325 Frankfurt am Main</div>
-                           <div className="text-[10.5px] text-blue-600 underline font-medium mt-0.5">
-                              <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
-                           </div>
-                           <div className="text-[11px] leading-snug text-gray-800 mt-2 space-y-0.5">
-                              <div><span className="font-semibold text-gray-700">SWIFT BIC:</span> <span className="font-mono font-bold">{institution.swiftCode}</span></div>
-                              <div><span className="font-semibold text-gray-700">Transfer Ref No:</span> <span className="font-mono font-bold">{transaction.senderReference}</span></div>
-                           </div>
                         </div>
                      </div>
 
@@ -777,25 +770,25 @@ TIME                          : ${postTime}`;
                      </div>
 
                      {/* Table 1: Transaction & Beneficiary Table */}
-                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white mb-2 shadow-sm">
+                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white mb-3 shadow-sm">
                         <thead>
                            <tr className="bg-[#d2dce6] text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
-                              <th className="border-r border-gray-800 py-1 px-2 text-left w-[15%]">ACCOUNT TYPE</th>
-                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[18%]">BENEFICIARY / NUMBER</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-left w-[16%]">ACCOUNT TYPE</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[16%]">BENEFICIARY/NUMBER</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[8%]">CURRENCY</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[10%]">DATE</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-right pr-4 w-[16%]">AMOUNT</th>
-                              <th className="py-1 px-2 text-left w-[33%] pl-3">BENEFICIARY DETAILS</th>
+                              <th className="py-1 px-2 text-left w-[34%] pl-3">BENEFICIARY DETAILS</th>
                            </tr>
                         </thead>
                         <tbody>
-                           <tr className="border-b border-gray-800 bg-white">
+                           <tr className="bg-white">
                               <td className="border-r border-gray-800 py-1.5 px-2 text-left font-bold align-top">
                                  Corporate account<br/>
                                  <span className="font-normal text-[9.5px] text-gray-600">{institution.accountName}</span>
                               </td>
                               <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono font-medium align-top">
-                                 {institution.accountCode}{institution.accountNumber}
+                                 {institution.accountNumber}
                               </td>
                               <td className="border-r border-gray-800 py-1.5 px-2 text-center font-bold align-top">
                                  {transaction.currency}
@@ -808,15 +801,11 @@ TIME                          : ${postTime}`;
                               </td>
                               <td className="py-1 px-3 text-left text-[9px] leading-tight align-top space-y-0.5">
                                  <div className="font-bold text-gray-900">{beneficiary.accountName}</div>
-                                 <div><span className="font-semibold text-gray-700">Bank:</span> {beneficiary.bankName}</div>
-                                 <div><span className="font-semibold text-gray-700">Account No:</span> <span className="font-mono">{beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</span></div>
-                                 <div><span className="font-semibold text-gray-700">SWIFT:</span> <span className="font-mono font-semibold">{beneficiary.swiftCode}</span></div>
-                                 <div className="text-gray-600">{beneficiary.address}</div>
-                              </td>
-                           </tr>
-                           <tr className="bg-[#eef2f6] border-b border-gray-800 font-semibold text-[9.5px]">
-                              <td colSpan={6} className="py-0.5 text-center text-gray-800">
-                                 SWIFT Transmission / Additional Fee: {transaction.swiftFee}
+                                 <div>Address: {beneficiary.address}</div>
+                                 <div className="font-semibold text-gray-800">{beneficiary.bankName}</div>
+                                 <div>Address: {beneficiary.bankAddress || "222 BROADWAY, NEW YORK, NY 10038, USA"}</div>
+                                 <div>SWIFT: <span className="font-mono font-semibold">{beneficiary.swiftCode}</span></div>
+                                 <div>ACCOUNT NUMBER: <span className="font-mono font-bold">{beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</span></div>
                               </td>
                            </tr>
                         </tbody>
@@ -826,38 +815,31 @@ TIME                          : ${postTime}`;
                      <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white mb-2 shadow-sm">
                         <thead>
                            <tr className="bg-[#d2dce6] text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
-                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[12%]">DATE</th>
-                              <th className="border-r border-gray-800 py-1 px-2 text-right pr-6 w-[26%]">PREV. BALANCE / EURO</th>
-                              <th className="border-r border-gray-800 py-1 px-2 text-right pr-4 w-[18%]">DEBIT</th>
-                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[16%]">AUTHORITY</th>
-                              <th className="py-1 px-2 text-right pr-6 w-[28%]">CURRENT BALANCE / EURO</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[14%]">DATE</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[24%]">PREV.BALANCE</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[18%]">AUTHORITY</th>
+                              <th className="border-r border-gray-800 py-1 px-2 text-center w-[20%]">AMOUNT</th>
+                              <th className="py-1 px-2 text-right pr-6 w-[24%]">BALANCE</th>
                            </tr>
                         </thead>
                         <tbody>
-                           <tr className="border-b border-gray-400 bg-white">
-                              <td className="border-r border-gray-800 py-1 px-2 text-center font-mono">{tableDateStr}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-right pr-6 font-mono">{formatNumber(transaction.previousBalance)}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-right pr-4 font-mono font-bold">{formatNumber(transaction.amount)}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-center font-medium">CASH TRANSFER</td>
-                              <td className="py-1 px-2 text-right pr-6 font-mono font-bold">{formatNumber(transaction.currentBalance)}</td>
-                           </tr>
                            <tr className="bg-white">
-                              <td className="border-r border-gray-800 py-1 px-2 text-center font-mono">{tableDateStr}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-right pr-6 font-mono">{formatNumber(transaction.previousBalance)}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-right pr-4 font-mono font-bold">{formatNumber(transaction.senderCharges)}</td>
-                              <td className="border-r border-gray-800 py-1 px-2 text-center font-medium">Additional Fee</td>
-                              <td className="py-1 px-2 text-right pr-6 font-mono font-bold">{formatNumber(transaction.currentBalance)}</td>
+                              <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono">{tableDateStr}</td>
+                              <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono">{transaction.currency === 'EUR' ? '€' : transaction.currency === 'USD' ? '$' : transaction.currency === 'GBP' ? '£' : transaction.currency}{formatNumber(transaction.previousBalance)}</td>
+                              <td className="border-r border-gray-800 py-1.5 px-2 text-center font-medium">CASH TRANSFER</td>
+                              <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono font-bold">{transaction.currency === 'EUR' ? '€' : transaction.currency === 'USD' ? '$' : transaction.currency === 'GBP' ? '£' : transaction.currency}{formatNumber(transaction.amount)}</td>
+                              <td className="py-1.5 px-2 text-right pr-6 font-mono font-bold">{transaction.currency === 'EUR' ? '€' : transaction.currency === 'USD' ? '$' : transaction.currency === 'GBP' ? '£' : transaction.currency}{formatNumber(transaction.currentBalance)}</td>
                            </tr>
                         </tbody>
                      </table>
                   </div>
 
                   {/* Signatures & Stamp */}
-                  <div className="flex items-center justify-between pt-1 border-t border-gray-300 z-20">
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-300 z-20">
                      <div className="flex items-center gap-6 pl-2">
                         <div className="flex flex-col gap-0.5 text-[11px]">
                            <span className="text-gray-600 font-medium">Senior Corporate Officer:</span>
-                           <span className="font-bold uppercase tracking-wider text-gray-900">{transaction.participant && transaction.participant !== 'NOT.MOD' ? transaction.participant : 'OLE MATTHIESSEN'}</span>
+                           <span className="font-bold uppercase tracking-wider text-gray-900">{transaction.participant || 'OLE MATTHIESSEN'}</span>
                         </div>
                         <img
                            src="/images/page5_stamp_v2.png"
