@@ -861,13 +861,7 @@ TIME                          : ${postTime}`;
                         <span className="text-gray-600 font-medium">Senior Corporate Officer:</span>
                         <span className="font-bold uppercase tracking-wider text-gray-900">{transaction.participant && transaction.participant !== 'NOT.MOD' ? transaction.participant : 'OLE MATTHIESSEN'}</span>
                      </div>
-                     <div className="pr-2 flex justify-end">
-                        <img
-                           src="/images/page4_stamps.png"
-                           alt="Stamps and Signatures"
-                           className="w-[500px] max-h-[110px] object-contain mix-blend-multiply"
-                        />
-                     </div>
+
                   </div>
                </div>
             </div>
