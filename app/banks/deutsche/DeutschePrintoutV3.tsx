@@ -528,98 +528,95 @@ TIME                          : ${postTime}`;
                   <img src="/deutsche-landscape-bg.jpeg" alt="Background" className="absolute inset-0 w-full h-full object-fill z-0" />
                   <div className="absolute inset-0 z-10 font-sans text-black whitespace-nowrap tracking-tight">
                   {/* Account Box */}
-                  <div style={{ top: '25.5%', left: '6%', width: '16%', height: '7%' }} className="absolute text-[10.5px] leading-tight text-center flex flex-col justify-center">
-                     {institution.accountCode}<br/>{institution.accountNumber}
+                  <div style={{ top: '25%', left: '5.0%', width: '11.75%', height: '7%' }} className="absolute text-[9.5px] leading-snug font-mono font-medium text-center flex flex-col justify-center overflow-hidden tracking-tight text-gray-900">
+                     <div>{institution.accountCode}</div>
+                     <div>{institution.accountNumber}</div>
                   </div>
                   
                   {/* Instruction Type Box */}
-                  <div style={{ top: '25.5%', left: '22%', width: '36%', height: '7%' }} className="absolute text-[10.5px] leading-tight text-center flex flex-col justify-center">
-                     {transaction.instructionType || "MT 103 - Internal Receipt Instruction"}<br/>Instruction Sub Type: {transaction.instructionSubType || "CASH WIRE TRANSFER"}
+                  <div style={{ top: '25%', left: '17.88%', width: '39.12%', height: '7%' }} className="absolute text-[10px] leading-tight text-center flex flex-col justify-center font-sans">
+                     <span className="font-semibold text-gray-950">{transaction.instructionType || "MT 103 - Internal Receipt Instruction"}</span>
+                     <span className="text-gray-800 text-[9.5px]">Instruction Sub Type: <span className="font-semibold">{transaction.instructionSubType || "CASH WIRE TRANSFER"}</span></span>
                   </div>
                   
                   {/* GBS Screen Box */}
-                  <div style={{ top: '25.5%', left: '59%', width: '17%', height: '7%' }} className="absolute text-[10px] leading-tight flex justify-between items-center px-2">
-                     <span>Indicator: MAT3D</span>
-                     <span>Date {postDateFormatted}</span>
+                  <div style={{ top: '25%', left: '58.00%', width: '21.62%', height: '6.82%' }} className="absolute text-[9.5px] leading-tight flex justify-between items-center px-3 font-sans text-gray-900">
+                     <span>Indicator: <span className="font-semibold">MAT3D</span></span>
+                     <span>Date <span className="font-mono font-medium">{postDateFormatted}</span></span>
                   </div>
                   
                   {/* References Left */}
-                  <div style={{ top: '36.5%', left: '7%', width: '29%' }} className="absolute text-[10.5px] leading-[1.4]">
-                     References: {institution.swiftCode}<br/>
-                     Sender: {institution.bankName}<br/>
-                     Account Name: {institution.accountName}
+                  <div style={{ top: '34%', left: '5.5%', width: '29%' }} className="absolute text-[10px] leading-snug font-sans text-gray-900 space-y-0.5">
+                     <div><span className="text-gray-600">References:</span> <span className="font-mono font-semibold">{institution.swiftCode}</span></div>
+                     <div><span className="text-gray-600">Sender:</span> <span className="font-semibold">{institution.bankName}</span></div>
+                     <div><span className="text-gray-600">Account Name:</span> <span className="font-bold">{institution.accountName}</span></div>
                   </div>
                   
                   {/* References Right */}
-                  <div style={{ top: '36%', left: '38%', width: '40%' }} className="absolute text-[10px] leading-[1.1]">
-                     References: {beneficiary.swiftCode}<br/>
-                     Receiver: {beneficiary.accountName}<br/>
-                     Client {beneficiary.bankName}<br/>
-                     Account No.: {beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
+                  <div style={{ top: '33.8%', left: '36.5%', width: '42.5%', height: '8.5%' }} className="absolute text-[9.5px] leading-tight font-sans text-gray-900 flex flex-col justify-center px-3 space-y-0.5">
+                     <div><span className="text-gray-600">References:</span> <span className="font-mono font-semibold">{beneficiary.swiftCode}</span></div>
+                     <div><span className="text-gray-600">Receiver:</span> <span className="font-bold">{beneficiary.accountName}</span></div>
+                     <div><span className="text-gray-600">Client</span> <span className="font-semibold">{beneficiary.bankName}</span></div>
+                     <div><span className="text-gray-600">Account No.:</span> <span className="font-mono font-bold">{beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</span></div>
                   </div>
                   
                   {/* Status Left */}
-                  <div style={{ top: '47.5%', left: '7%', width: '29%' }} className="absolute text-[10.5px]">
-                     <div className="grid grid-cols-[80px_60px_auto] px-2 items-center">
-                        <span>Received</span>
-                        <span>Amount:</span>
-                        <span className="font-bold text-right tracking-tight">{formatNumber(transaction.amount)}</span>
+                  <div style={{ top: '44.8%', left: '5.2%', width: '29.3%', height: '13.8%' }} className="absolute text-[9.5px] leading-tight flex flex-col justify-between py-1 px-2.5 font-sans">
+                     <div className="flex justify-between items-center">
+                        <span className="font-semibold text-gray-800">Received</span>
+                        <div className="flex items-center gap-2">
+                           <span className="text-gray-600 text-[9px]">Amount:</span>
+                           <span className="font-mono font-bold text-gray-950 text-[10.5px]">{formatNumber(transaction.amount)}</span>
+                        </div>
                      </div>
-                  </div>
-                  <div style={{ top: '52%', left: '7%', width: '29%' }} className="absolute text-[10.5px]">
-                     <div className="flex justify-center gap-6">
-                        <span className="underline">Internal</span>
-                        <span className="underline">External</span>
+                     <div className="flex justify-around text-[9px] text-gray-700 font-medium">
+                        <span>Internal</span>
+                        <span>External</span>
                      </div>
-                  </div>
-                  <div style={{ top: '53.5%', left: '7%', width: '29%' }} className="absolute text-[10.5px]">
-                     <div className="flex justify-between px-2 pr-4">
-                        <span>Currency:</span>
-                        <span>{transaction.currency} {transaction.currencyFraction || "1/4"}</span>
-                        <span>Released by:</span>
+                     <div className="flex justify-between items-center text-[9px]">
+                        <span>Currency: <span className="font-bold text-gray-950">{transaction.currency} {transaction.currencyFraction || "1/4"}</span></span>
+                        <span className="text-gray-600 pr-1">Released by:</span>
                      </div>
-                  </div>
-                  <div style={{ top: '56%', left: '7%', width: '29%' }} className="absolute text-[10.5px]">
-                     <div className="pl-2">
-                        <span className="underline">PARTICIPANT:</span> {transaction.participant || "NOT.MOD"}
+                     <div className="text-[9px]">
+                        <span className="font-semibold text-gray-700">PARTICIPANT:</span> <span className="font-bold text-gray-950 ml-1">{transaction.participant && transaction.participant !== 'NOT.MOD' ? transaction.participant : 'NOT.MOD'}</span>
                      </div>
                   </div>
                   
                   {/* User Activity */}
-                  <div style={{ top: '47.5%', left: '38%', width: '42%' }} className="absolute text-[10.5px] leading-[1.4] flex flex-col gap-1">
-                     <div className="flex">
-                        <span className="w-[130px]">Keyed by:</span>
-                        <span className="w-[70px] text-center">{postDateFormatted}</span>
-                        <span className="w-[30px] text-center">-</span>
-                        <span className="w-[70px] text-center">09:44:52</span>
+                  <div style={{ top: '44.8%', left: '36.5%', width: '42.5%', height: '13.8%' }} className="absolute text-[10px] leading-tight flex flex-col justify-center gap-1.5 px-3 font-sans">
+                     <div className="flex items-center text-gray-900">
+                        <span className="w-[145px] text-gray-700">Keyed by:</span>
+                        <span className="w-[85px] text-center font-mono">{postDateFormatted}</span>
+                        <span className="w-[20px] text-center text-gray-400">-</span>
+                        <span className="w-[85px] text-center font-mono">09:44:52</span>
                      </div>
-                     <div className="flex">
-                        <span className="w-[130px]">Cancelled/Modified by:</span>
+                     <div className="flex items-center text-gray-900">
+                        <span className="w-[145px] text-gray-700">Cancelled/Modified by:</span>
                      </div>
-                     <div className="flex">
-                        <span className="w-[130px]">Received by:</span>
-                        <span className="w-[70px] text-center">{postDateFormatted}</span>
-                        <span className="w-[30px] text-center">-</span>
-                        <span className="w-[70px] text-center">{meta.receivedTime}</span>
+                     <div className="flex items-center text-gray-900">
+                        <span className="w-[145px] text-gray-700">Received by:</span>
+                        <span className="w-[85px] text-center font-mono">{postDateFormatted}</span>
+                        <span className="w-[20px] text-center text-gray-400">-</span>
+                        <span className="w-[85px] text-center font-mono">{meta.receivedTime}</span>
                      </div>
                   </div>
                   
                   {/* Status Bottom */}
-                  <div style={{ top: '64.5%', left: '7%', width: '29%' }} className="absolute text-[10.5px] flex justify-between px-2 pr-6">
-                     <span>NEW:</span>
+                  <div style={{ top: '60.5%', left: '5.2%', width: '36%', height: '7.5%' }} className="absolute text-[10px] flex items-center justify-between px-4 font-sans font-medium text-gray-900">
+                     <span className="font-bold text-gray-700">NEW:</span>
                      <span>MTCH/NMAT</span>
                      <span>NAMT.CMIS</span>
                   </div>
                   
                   {/* Recipient Country */}
-                  <div style={{ top: '62%' , left: '45%' }} className="absolute text-[10.5px]">
-                     Recipient Country: {transaction.country || 'GERMANY'}
+                  <div style={{ top: '62.5%', left: '44%' }} className="absolute text-[10.5px] font-sans font-medium text-gray-900">
+                     <span className="text-gray-700">Recipient Country:</span> <span className="font-bold ml-1">{transaction.country || 'GERMANY'}</span>
                   </div>
                   
                   {/* Securities */}
-                  <div style={{ top: '73%', left: '7%' }} className="absolute text-[10.5px] leading-relaxed">
-                     Ref. Code: {meta.refCode}<br/>
-                     Description: {transaction.securitiesDescription || "CASH WIRE TRANSFER"}
+                  <div style={{ top: '69.8%', left: '5.2%', width: '36%', height: '7.8%' }} className="absolute text-[10px] flex flex-col justify-center px-4 font-sans text-gray-900 space-y-0.5 leading-snug">
+                     <div><span className="text-gray-600">Ref. Code:</span> <span className="font-mono font-semibold ml-1">{meta.refCode}</span></div>
+                     <div><span className="text-gray-600">Description:</span> <span className="font-medium ml-1">{transaction.securitiesDescription || "CASH WIRE TRANSFER"}</span></div>
                   </div>
                </div>
             </div>
