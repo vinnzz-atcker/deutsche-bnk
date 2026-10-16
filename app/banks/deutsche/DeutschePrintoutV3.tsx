@@ -333,82 +333,91 @@ TIME                          : ${postTime}`;
             <div className="w-fit mx-auto print:mx-0 flex flex-col print:block gap-8 print:gap-0 items-center print:items-start min-w-[750px] print:w-full print:min-w-0">
 
             {/* PAGE 1 */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-white text-black relative shadow-2xl print:shadow-none" style={{ minHeight: '1050px' }}>
-               <div className="flex justify-between items-start mb-4">
-                  <div className="text-[#0018a8]">
-                     <h1 className="text-3xl font-sans tracking-tight">Deutsche Bank</h1>
-                     <h2 className="text-xl font-sans text-blue-500">OnlineBanking & Brokerage</h2>
-                  </div>
-                  <div className="text-right text-[#0018a8] flex flex-col items-end">
-                     <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 border-[2px] border-[#0018a8] relative p-1 shrink-0">
-                           <div className="w-full h-full bg-white border border-[#0018a8]">
-                              <div className="w-[120%] h-[2.5px] bg-[#0018a8] origin-bottom-left -rotate-45 absolute bottom-1.5 left-1"></div>
-                           </div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div className="text-[#0018a8]">
+                        <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-500 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right text-[#0018a8] flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
                         </div>
                      </div>
-                     <h2 className="text-[14px] font-sans font-bold mt-1">Deutsche Bank Aktiengesellschaft</h2>
-                     <div className="mt-0.5 font-bold text-[11px] underline"><a href="https://www.deutsche-bank.de">https://www.deutsche-bank.de</a></div>
                   </div>
-               </div>
 
-               <div className="font-mono text-[11.5px] leading-[1.4] px-8 pt-6 whitespace-pre-wrap text-black">
-                  {generateMT103Text(false)}
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
+                     {generateMT103Text(false)}
+                  </div>
                </div>
             </div>
 
             {/* PAGE 1-B (MT202) */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-white text-black relative shadow-2xl print:shadow-none" style={{ minHeight: '1050px' }}>
-               <div className="flex justify-between items-start mb-4">
-                  <div className="text-[#0018a8]">
-                     <h1 className="text-3xl font-sans tracking-tight">Deutsche Bank</h1>
-                     <h2 className="text-xl font-sans text-blue-500">OnlineBanking & Brokerage</h2>
-                  </div>
-                  <div className="text-right text-[#0018a8] flex flex-col items-end">
-                     <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 border-[2px] border-[#0018a8] relative p-1 shrink-0">
-                           <div className="w-full h-full bg-white border border-[#0018a8]">
-                              <div className="w-[120%] h-[2.5px] bg-[#0018a8] origin-bottom-left -rotate-45 absolute bottom-1.5 left-1"></div>
-                           </div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div className="text-[#0018a8]">
+                        <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-500 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right text-[#0018a8] flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
                         </div>
                      </div>
-                     <h2 className="text-[14px] font-sans font-bold mt-1">Deutsche Bank Aktiengesellschaft</h2>
-                     <div className="mt-0.5 font-bold text-[11px] underline"><a href="https://www.deutsche-bank.de">https://www.deutsche-bank.de</a></div>
                   </div>
-               </div>
-               <div className="font-mono text-[11.5px] leading-[1.4] px-8 pt-6 whitespace-pre-wrap text-black">
-                  {generateMT202Text()}
+
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
+                     {generateMT202Text()}
+                  </div>
                </div>
             </div>
 
             {/* PAGE 1-C (Network Delivery) */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-white text-black relative shadow-2xl print:shadow-none" style={{ minHeight: '1050px' }}>
-               <div className="flex justify-between items-start mb-4">
-                  <div className="text-[#0018a8]">
-                     <h1 className="text-3xl font-sans tracking-tight">Deutsche Bank</h1>
-                     <h2 className="text-xl font-sans text-blue-500">OnlineBanking & Brokerage</h2>
-                  </div>
-                  <div className="text-right text-[#0018a8] flex flex-col items-end">
-                     <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 border-[2px] border-[#0018a8] relative p-1 shrink-0">
-                           <div className="w-full h-full bg-white border border-[#0018a8]">
-                              <div className="w-[120%] h-[2.5px] bg-[#0018a8] origin-bottom-left -rotate-45 absolute bottom-1.5 left-1"></div>
-                           </div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div className="text-[#0018a8]">
+                        <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-500 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right text-[#0018a8] flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
                         </div>
                      </div>
-                     <h2 className="text-[14px] font-sans font-bold mt-1">Deutsche Bank Aktiengesellschaft</h2>
-                     <div className="mt-0.5 font-bold text-[11px] underline"><a href="https://www.deutsche-bank.de">https://www.deutsche-bank.de</a></div>
+                  </div>
+
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
+                     {generateNetworkDeliveryText()}
                   </div>
                </div>
-               <div className="font-mono text-[11.5px] leading-[1.4] px-8 pt-6 whitespace-pre-wrap text-black">
-                  {generateNetworkDeliveryText()}
-               </div>
+
                <div className="mt-4 flex justify-end">
-                  <div className="pr-4 shrink-0">
+                  <div className="shrink-0">
                      <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
                         <QRCode
                            value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
-                           size={110}
+                           size={105}
                            level="H"
                            fgColor="#000000"
                            bgColor="#FFFFFF"
@@ -418,44 +427,97 @@ TIME                          : ${postTime}`;
                </div>
             </div>
 
-             {/* PAGE 2 */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
-               {/* Full Page Background Image */}
-               <div className="absolute inset-0 z-0">
-                  <img src="/deutsche-v2-bg.jpeg" alt="Deutsche Background" className="w-full h-full object-fill" />
-               </div>
-               
-               <div className="relative z-10 pt-[160px] pl-[15px]">
-                  <div className="font-mono text-[11.5px] leading-[1.4] whitespace-pre-wrap text-white font-semibold tracking-wide">
+            {/* PAGE 2 (MT103 Dark) */}
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative box-border flex flex-col justify-between" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div>
+                        <h1 className="text-3xl font-sans font-bold tracking-tight text-white">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-400 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold text-gray-200">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] text-blue-400 underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
                      {generateMT103Text(true)}
                   </div>
                </div>
             </div>
 
-            {/* PAGE 3 */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
-               {/* Full Page Background Image */}
-               <div className="absolute inset-0 z-0">
-                  <img src="/deutsche-v2-bg.jpeg" alt="Deutsche Background" className="w-full h-full object-fill" />
-               </div>
-               
-               <div className="relative z-10 pt-[160px] pl-[15px]">
-                  <div className="font-mono text-[11.5px] leading-[1.4] whitespace-pre-wrap text-white font-semibold tracking-wide">
+            {/* PAGE 3 (MT202 Dark) */}
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative box-border flex flex-col justify-between" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div>
+                        <h1 className="text-3xl font-sans font-bold tracking-tight text-white">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-400 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold text-gray-200">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] text-blue-400 underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
                      {generateMT202Text()}
                   </div>
                </div>
             </div>
 
-            {/* PAGE 4 (Network Delivery Status) */}
-            <div className="print-page-wrapper w-[750px] p-0 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
-               {/* Full Page Background Image */}
-               <div className="absolute inset-0 z-0">
-                  <img src="/deutsche-v2-bg.jpeg" alt="Deutsche Background" className="w-full h-full object-fill" />
-               </div>
-               
-               <div className="relative z-10 pt-[160px] pl-[15px]">
-                  <div className="font-mono text-[11.5px] leading-[1.4] whitespace-pre-wrap text-white font-semibold tracking-wide">
+            {/* PAGE 4 (Network Delivery Status Dark) */}
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative box-border flex flex-col justify-between" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
+               <div>
+                  <div className="flex justify-between items-start mb-5 w-full">
+                     <div>
+                        <h1 className="text-3xl font-sans font-bold tracking-tight text-white">Deutsche Bank</h1>
+                        <h2 className="text-xl font-sans text-blue-400 font-medium mt-0.5">OnlineBanking & Brokerage</h2>
+                     </div>
+                     <div className="text-right flex flex-col items-end">
+                        <img
+                           src="/logos/deutsche.png"
+                           alt="Deutsche Bank Logo"
+                           className="w-10 h-10 object-contain mb-1"
+                        />
+                        <h2 className="text-[13px] font-sans font-bold text-gray-200">Deutsche Bank Aktiengesellschaft</h2>
+                        <div className="mt-0.5 font-bold text-[11px] text-blue-400 underline">
+                           <a href="https://www.deutsche-bank.de" target="_blank" rel="noopener noreferrer">https://www.deutsche-bank.de</a>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
                      {generateNetworkDeliveryText()}
+                  </div>
+               </div>
+
+               <div className="mt-4 flex justify-end">
+                  <div className="shrink-0 p-1 bg-white rounded">
+                     <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
+                        <QRCode
+                           value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
+                           size={105}
+                           level="H"
+                           fgColor="#000000"
+                           bgColor="#FFFFFF"
+                        />
+                     </a>
                   </div>
                </div>
             </div>
