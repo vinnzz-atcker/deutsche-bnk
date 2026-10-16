@@ -652,7 +652,7 @@ TIME                          : ${postTime}`;
                      </div>
 
                      {/* The Table */}
-                     <div className="absolute top-[43%] left-[5%] right-[5%] border border-black text-[10.5px] font-sans tracking-tight bg-transparent z-20">
+                     <div className="absolute top-[41.5%] left-[5%] right-[5%] border border-black text-[10px] font-sans tracking-tight bg-transparent z-20">
                         {/* Row 1 */}
                         <div className="flex border-b border-black bg-[#d1d5db]/80">
                            <div className="w-[50%] border-r border-black text-center py-0.5">Account Holder:</div>
@@ -660,8 +660,8 @@ TIME                          : ${postTime}`;
                         </div>
                         {/* Row 2 */}
                         <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[50%] border-r border-black text-center py-1 font-bold text-[13px]">{institution.accountName}</div>
-                           <div className="w-[50%] text-center py-1 font-bold text-[13px]">{institution.signatory}</div>
+                           <div className="w-[50%] border-r border-black text-center py-0.5 font-bold text-[12px]">{institution.accountName}</div>
+                           <div className="w-[50%] text-center py-0.5 font-bold text-[12px]">{institution.signatory}</div>
                         </div>
                         {/* Row 3 */}
                         <div className="flex border-b border-black bg-[#d1d5db]/80">
@@ -675,17 +675,17 @@ TIME                          : ${postTime}`;
                         </div>
                         {/* Row 4 */}
                         <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[9%] border-r border-black text-center py-2 flex items-center justify-center">Corporate</div>
-                           <div className="w-[20%] border-r border-black text-center py-2 flex items-center justify-center">{institution.accountCode}{institution.accountNumber}</div>
-                           <div className="w-[7%] border-r border-black text-center py-2 flex items-center justify-center">{transaction.currency}</div>
-                           <div className="w-[9%] border-r border-black text-center py-2 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[14%] border-r border-black text-center py-2 flex items-center justify-center">{formatNumber(transaction.amount)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-2 flex items-center justify-center"></div>
-                           <div className="w-[29%] py-1 px-1.5 text-[9.5px] leading-[1.2] text-left">
+                           <div className="w-[9%] border-r border-black text-center py-1 flex items-center justify-center">Corporate</div>
+                           <div className="w-[20%] border-r border-black text-center py-1 flex items-center justify-center">{institution.accountCode}{institution.accountNumber}</div>
+                           <div className="w-[7%] border-r border-black text-center py-1 flex items-center justify-center">{transaction.currency}</div>
+                           <div className="w-[9%] border-r border-black text-center py-1 flex items-center justify-center">{tableDateStr}</div>
+                           <div className="w-[14%] border-r border-black text-center py-1 flex items-center justify-center">{formatNumber(transaction.amount)}</div>
+                           <div className="w-[12%] border-r border-black text-center py-1 flex items-center justify-center"></div>
+                           <div className="w-[29%] py-0.5 px-1.5 text-[8.5px] leading-tight text-left">
                               Bank Name: {beneficiary.bankName}<br/>
                               Account name: {beneficiary.accountName}<br/>
                               Account number: {beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}<br/>
-                              SWIFT CODE:{beneficiary.swiftCode}
+                              SWIFT CODE: {beneficiary.swiftCode}
                            </div>
                         </div>
                         {/* Row 5 */}
@@ -702,22 +702,30 @@ TIME                          : ${postTime}`;
                         </div>
                         {/* Row 7 */}
                         <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[10%] border-r border-black text-center py-1 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[35%] border-r border-black text-center py-1 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
-                           <div className="w-[14%] border-r border-black text-center py-1 flex items-center justify-end pr-2">{formatNumber(transaction.amount)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-1 flex items-center justify-center">CASHWIRE</div>
-                           <div className="w-[29%] text-center py-1 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
+                           <div className="w-[10%] border-r border-black text-center py-0.5 flex items-center justify-center">{tableDateStr}</div>
+                           <div className="w-[35%] border-r border-black text-center py-0.5 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
+                           <div className="w-[14%] border-r border-black text-center py-0.5 flex items-center justify-end pr-2">{formatNumber(transaction.amount)}</div>
+                           <div className="w-[12%] border-r border-black text-center py-0.5 flex items-center justify-center">CASHWIRE</div>
+                           <div className="w-[29%] text-center py-0.5 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
                         </div>
                         {/* Row 8 */}
                         <div className="flex bg-white/70 backdrop-blur-sm">
-                           <div className="w-[10%] border-r border-black text-center py-1 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[35%] border-r border-black text-center py-1 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
-                           <div className="w-[14%] border-r border-black text-center py-1 flex items-center justify-end pr-2">{formatNumber(transaction.senderCharges)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-1 flex items-center justify-center">Additional Fee</div>
-                           <div className="w-[29%] text-center py-1 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
+                           <div className="w-[10%] border-r border-black text-center py-0.5 flex items-center justify-center">{tableDateStr}</div>
+                           <div className="w-[35%] border-r border-black text-center py-0.5 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
+                           <div className="w-[14%] border-r border-black text-center py-0.5 flex items-center justify-end pr-2">{formatNumber(transaction.senderCharges)}</div>
+                           <div className="w-[12%] border-r border-black text-center py-0.5 flex items-center justify-center">Additional Fee</div>
+                           <div className="w-[29%] text-center py-0.5 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
                         </div>
                      </div>
 
+                     {/* Signatures & Stamp */}
+                     <div className="absolute top-[69%] left-[5%] right-[5%] flex justify-center items-center z-20 pointer-events-none">
+                        <img
+                           src="/images/page4_stamps.png"
+                           alt="Stamps and Signatures"
+                           className="w-[680px] max-h-[160px] object-contain mix-blend-multiply"
+                        />
+                     </div>
 
                   </div>
                </div>
