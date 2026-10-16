@@ -350,22 +350,12 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
             </pre>
 
             {/* Footer with Signatures & Stamp */}
-            <div className="mt-4 w-full relative opacity-90 text-black font-sans shrink-0">
-               <div className="w-full flex justify-between px-8 text-[11px] mb-0 font-bold">
-                  <div className="flex flex-col">
-                     <div className="uppercase">AUTHORIZED OFFICER</div>
-                     <div className="uppercase">JAMES VON MOLTKE (78414M)</div>
-                     <div className="uppercase">MANAGING DIRECTOR</div>
-                  </div>
-                  <div className="flex flex-col text-left">
-                     <div className="uppercase">AUTHORIZED OFFICER</div>
-                     <div className="uppercase">CHRISTIAN SEWING (9089)</div>
-                     <div className="uppercase">CHIEF EXECUTIVE OFFICER</div>
-                  </div>
-               </div>
-               <div className="relative w-full -mt-4 flex items-center justify-center px-8">
-                  <img src="/images/page4_stamps.png" alt="Stamps and Signatures" className="w-full max-w-[85%] h-auto max-h-[150px] object-contain mix-blend-multiply" />
-               </div>
+            <div className="mt-2 flex flex-col w-full relative opacity-90 text-black font-sans shrink-0">
+               <img
+                  src="/images/page4_stamps.png"
+                  alt="Stamps and Signatures"
+                  className="w-[95%] h-auto object-contain mx-auto mix-blend-multiply"
+               />
             </div>
 
           </div>
@@ -419,22 +409,12 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
             </div>
 
             {/* Footer with Signatures & Stamp */}
-            <div className="mt-4 w-full relative opacity-90 text-black font-sans shrink-0">
-               <div className="w-full flex justify-between px-8 text-[11px] mb-0 font-bold">
-                  <div className="flex flex-col">
-                     <div className="uppercase">AUTHORIZED OFFICER</div>
-                     <div className="uppercase">JAMES VON MOLTKE (78414M)</div>
-                     <div className="uppercase">MANAGING DIRECTOR</div>
-                  </div>
-                  <div className="flex flex-col text-left">
-                     <div className="uppercase">AUTHORIZED OFFICER</div>
-                     <div className="uppercase">CHRISTIAN SEWING (9089)</div>
-                     <div className="uppercase">CHIEF EXECUTIVE OFFICER</div>
-                  </div>
-               </div>
-               <div className="relative w-full -mt-4 flex items-center justify-center px-8">
-                  <img src="/images/page4_stamps.png" alt="Stamps and Signatures" className="w-full max-w-[85%] h-auto max-h-[150px] object-contain mix-blend-multiply" />
-               </div>
+            <div className="mt-2 flex flex-col w-full relative opacity-90 text-black font-sans shrink-0">
+               <img
+                  src="/images/page4_stamps.png"
+                  alt="Stamps and Signatures"
+                  className="w-[95%] h-auto object-contain mx-auto mix-blend-multiply"
+               />
             </div>
           </div>
         </div>
