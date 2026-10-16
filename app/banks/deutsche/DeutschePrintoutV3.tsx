@@ -854,11 +854,17 @@ TIME                          : ${postTime}`;
 
                   {/* Signatures & Stamp */}
                   <div className="flex items-center justify-between pt-1 border-t border-gray-300 z-20">
-                     <div className="flex flex-col gap-0.5 text-[11px] pl-2">
-                        <span className="text-gray-600 font-medium">Senior Corporate Officer:</span>
-                        <span className="font-bold uppercase tracking-wider text-gray-900">{transaction.participant && transaction.participant !== 'NOT.MOD' ? transaction.participant : 'OLE MATTHIESSEN'}</span>
+                     <div className="flex items-center gap-6 pl-2">
+                        <div className="flex flex-col gap-0.5 text-[11px]">
+                           <span className="text-gray-600 font-medium">Senior Corporate Officer:</span>
+                           <span className="font-bold uppercase tracking-wider text-gray-900">{transaction.participant && transaction.participant !== 'NOT.MOD' ? transaction.participant : 'OLE MATTHIESSEN'}</span>
+                        </div>
+                        <img
+                           src="/images/page5_stamp_v2.png"
+                           alt="Deutsche Bank Stamp"
+                           className="w-[185px] max-h-[80px] object-contain mix-blend-multiply"
+                        />
                      </div>
-
                   </div>
                </div>
             </div>
