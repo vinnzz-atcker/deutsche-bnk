@@ -652,74 +652,74 @@ TIME                          : ${postTime}`;
                      </div>
 
                      {/* The Table */}
-                     <div className="absolute top-[41.5%] left-[5%] right-[5%] border border-black text-[10px] font-sans tracking-tight bg-transparent z-20">
-                        {/* Row 1 */}
-                        <div className="flex border-b border-black bg-[#d1d5db]/80">
-                           <div className="w-[50%] border-r border-black text-center py-0.5">Account Holder:</div>
-                           <div className="w-[50%] text-center py-0.5">Account Signatory:</div>
+                     <div className="absolute top-[38%] left-[5%] right-[5%] border border-gray-800 text-[10.5px] font-sans tracking-tight bg-white shadow-sm z-20">
+                        {/* Row 1: Header */}
+                        <div className="flex border-b border-gray-800 bg-[#e2e8f0] text-gray-800 font-semibold text-[10px]">
+                           <div className="w-[50%] border-r border-gray-800 text-center py-1">Account Holder:</div>
+                           <div className="w-[50%] text-center py-1">Account Signatory:</div>
                         </div>
-                        {/* Row 2 */}
-                        <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[50%] border-r border-black text-center py-0.5 font-bold text-[12px]">{institution.accountName}</div>
-                           <div className="w-[50%] text-center py-0.5 font-bold text-[12px]">{institution.signatory}</div>
+                        {/* Row 2: Account Holder & Signatory Values */}
+                        <div className="flex border-b border-gray-800 bg-white text-gray-900 font-bold text-[12px]">
+                           <div className="w-[50%] border-r border-gray-800 text-center py-1 tracking-wide">{institution.accountName}</div>
+                           <div className="w-[50%] text-center py-1 tracking-wide">{institution.signatory}</div>
                         </div>
-                        {/* Row 3 */}
-                        <div className="flex border-b border-black bg-[#d1d5db]/80">
-                           <div className="w-[9%] border-r border-black text-center py-0.5">Type</div>
-                           <div className="w-[20%] border-r border-black text-center py-0.5">Account Number</div>
-                           <div className="w-[7%] border-r border-black text-center py-0.5">Currency</div>
-                           <div className="w-[9%] border-r border-black text-center py-0.5">Date</div>
-                           <div className="w-[14%] border-r border-black text-center py-0.5">Debit</div>
-                           <div className="w-[12%] border-r border-black text-center py-0.5">Credit</div>
-                           <div className="w-[29%] text-center py-0.5">Beneficiary</div>
+                        {/* Row 3: Column Headers */}
+                        <div className="flex border-b border-gray-800 bg-[#e2e8f0] text-gray-800 font-semibold text-[9.5px]">
+                           <div className="w-[9%] border-r border-gray-800 text-center py-1">Type</div>
+                           <div className="w-[20%] border-r border-gray-800 text-center py-1">Account Number</div>
+                           <div className="w-[7%] border-r border-gray-800 text-center py-1">Currency</div>
+                           <div className="w-[9%] border-r border-gray-800 text-center py-1">Date</div>
+                           <div className="w-[14%] border-r border-gray-800 text-center py-1">Debit</div>
+                           <div className="w-[12%] border-r border-gray-800 text-center py-1">Credit</div>
+                           <div className="w-[29%] text-center py-1">Beneficiary</div>
                         </div>
-                        {/* Row 4 */}
-                        <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[9%] border-r border-black text-center py-1 flex items-center justify-center">Corporate</div>
-                           <div className="w-[20%] border-r border-black text-center py-1 flex items-center justify-center">{institution.accountCode}{institution.accountNumber}</div>
-                           <div className="w-[7%] border-r border-black text-center py-1 flex items-center justify-center">{transaction.currency}</div>
-                           <div className="w-[9%] border-r border-black text-center py-1 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[14%] border-r border-black text-center py-1 flex items-center justify-center">{formatNumber(transaction.amount)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-1 flex items-center justify-center"></div>
-                           <div className="w-[29%] py-0.5 px-1.5 text-[8.5px] leading-tight text-left">
-                              Bank Name: {beneficiary.bankName}<br/>
-                              Account name: {beneficiary.accountName}<br/>
-                              Account number: {beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}<br/>
-                              SWIFT CODE: {beneficiary.swiftCode}
+                        {/* Row 4: Transaction & Beneficiary Details */}
+                        <div className="flex border-b border-gray-800 bg-white text-gray-900 text-[10px]">
+                           <div className="w-[9%] border-r border-gray-800 text-center py-1.5 flex items-center justify-center font-medium">Corporate</div>
+                           <div className="w-[20%] border-r border-gray-800 text-center py-1.5 flex items-center justify-center font-mono font-medium">{institution.accountCode}{institution.accountNumber}</div>
+                           <div className="w-[7%] border-r border-gray-800 text-center py-1.5 flex items-center justify-center font-bold">{transaction.currency}</div>
+                           <div className="w-[9%] border-r border-gray-800 text-center py-1.5 flex items-center justify-center font-mono">{tableDateStr}</div>
+                           <div className="w-[14%] border-r border-gray-800 text-center py-1.5 flex items-center justify-end pr-3 font-mono font-bold">{formatNumber(transaction.amount)}</div>
+                           <div className="w-[12%] border-r border-gray-800 text-center py-1.5 flex items-center justify-center font-mono"></div>
+                           <div className="w-[29%] py-1 px-2 text-[9px] leading-[1.3] text-left">
+                              <div><span className="font-semibold">Bank Name:</span> {beneficiary.bankName}</div>
+                              <div><span className="font-semibold">Account Name:</span> {beneficiary.accountName}</div>
+                              <div><span className="font-semibold">Account Number:</span> {beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</div>
+                              <div><span className="font-semibold">SWIFT Code:</span> {beneficiary.swiftCode}</div>
                            </div>
                         </div>
-                        {/* Row 5 */}
-                        <div className="flex border-b border-black bg-[#d1d5db]/80">
+                        {/* Row 5: SWIFT Fee Banner */}
+                        <div className="flex border-b border-gray-800 bg-[#e2e8f0] text-gray-800 font-semibold text-[10px]">
                            <div className="w-full text-center py-0.5">SWIFT Transmission / Additional Fee: {transaction.swiftFee}</div>
                         </div>
-                        {/* Row 6 */}
-                        <div className="flex border-b border-black bg-[#d1d5db]/80">
-                           <div className="w-[10%] border-r border-black text-center py-0.5">Date</div>
-                           <div className="w-[35%] border-r border-black text-center py-0.5">Previous Balance / Euro</div>
-                           <div className="w-[14%] border-r border-black text-center py-0.5">Debit</div>
-                           <div className="w-[12%] border-r border-black text-center py-0.5">Authority</div>
-                           <div className="w-[29%] text-center py-0.5">Current Balance / Euro</div>
+                        {/* Row 6: Balance Table Headers */}
+                        <div className="flex border-b border-gray-800 bg-[#e2e8f0] text-gray-800 font-semibold text-[9.5px]">
+                           <div className="w-[10%] border-r border-gray-800 text-center py-1">Date</div>
+                           <div className="w-[35%] border-r border-gray-800 text-center py-1">Previous Balance / Euro</div>
+                           <div className="w-[14%] border-r border-gray-800 text-center py-1">Debit</div>
+                           <div className="w-[12%] border-r border-gray-800 text-center py-1">Authority</div>
+                           <div className="w-[29%] text-center py-1">Current Balance / Euro</div>
                         </div>
-                        {/* Row 7 */}
-                        <div className="flex border-b border-black bg-white/70 backdrop-blur-sm">
-                           <div className="w-[10%] border-r border-black text-center py-0.5 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[35%] border-r border-black text-center py-0.5 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
-                           <div className="w-[14%] border-r border-black text-center py-0.5 flex items-center justify-end pr-2">{formatNumber(transaction.amount)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-0.5 flex items-center justify-center">CASHWIRE</div>
-                           <div className="w-[29%] text-center py-0.5 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
+                        {/* Row 7: Main Balance Record */}
+                        <div className="flex border-b border-gray-800 bg-white text-gray-900 text-[10px]">
+                           <div className="w-[10%] border-r border-gray-800 text-center py-1 flex items-center justify-center font-mono">{tableDateStr}</div>
+                           <div className="w-[35%] border-r border-gray-800 text-center py-1 flex items-center justify-end pr-6 font-mono">{formatNumber(transaction.previousBalance)}</div>
+                           <div className="w-[14%] border-r border-gray-800 text-center py-1 flex items-center justify-end pr-3 font-mono font-bold">{formatNumber(transaction.amount)}</div>
+                           <div className="w-[12%] border-r border-gray-800 text-center py-1 flex items-center justify-center font-medium">CASHWIRE</div>
+                           <div className="w-[29%] text-center py-1 flex items-center justify-end pr-6 font-mono font-bold">{formatNumber(transaction.currentBalance)}</div>
                         </div>
-                        {/* Row 8 */}
-                        <div className="flex bg-white/70 backdrop-blur-sm">
-                           <div className="w-[10%] border-r border-black text-center py-0.5 flex items-center justify-center">{tableDateStr}</div>
-                           <div className="w-[35%] border-r border-black text-center py-0.5 flex items-center justify-end pr-8">{formatNumber(transaction.previousBalance)}</div>
-                           <div className="w-[14%] border-r border-black text-center py-0.5 flex items-center justify-end pr-2">{formatNumber(transaction.senderCharges)}</div>
-                           <div className="w-[12%] border-r border-black text-center py-0.5 flex items-center justify-center">Additional Fee</div>
-                           <div className="w-[29%] text-center py-0.5 flex items-center justify-end pr-10">{formatNumber(transaction.currentBalance)}</div>
+                        {/* Row 8: Fee Record */}
+                        <div className="flex bg-white text-gray-900 text-[10px]">
+                           <div className="w-[10%] border-r border-gray-800 text-center py-1 flex items-center justify-center font-mono">{tableDateStr}</div>
+                           <div className="w-[35%] border-r border-gray-800 text-center py-1 flex items-center justify-end pr-6 font-mono">{formatNumber(transaction.previousBalance)}</div>
+                           <div className="w-[14%] border-r border-gray-800 text-center py-1 flex items-center justify-end pr-3 font-mono font-bold">{formatNumber(transaction.senderCharges)}</div>
+                           <div className="w-[12%] border-r border-gray-800 text-center py-1 flex items-center justify-center font-medium">Additional Fee</div>
+                           <div className="w-[29%] text-center py-1 flex items-center justify-end pr-6 font-mono font-bold">{formatNumber(transaction.currentBalance)}</div>
                         </div>
                      </div>
 
                      {/* Signatures & Stamp */}
-                     <div className="absolute top-[69%] left-[5%] right-[5%] flex justify-center items-center z-20 pointer-events-none">
+                     <div className="absolute top-[68%] left-[5%] right-[5%] flex justify-center items-center z-20 pointer-events-none">
                         <img
                            src="/images/page4_stamps.png"
                            alt="Stamps and Signatures"
