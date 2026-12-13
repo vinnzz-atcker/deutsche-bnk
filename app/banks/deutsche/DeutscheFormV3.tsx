@@ -6,6 +6,7 @@ import DeutschePrintoutV3 from "./DeutschePrintoutV3";
 const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
   const [formData, setFormData] = useState({
     institution: {
+      senderName: initialData.institution?.senderName || initialData.institution?.swiftCode || "DEUTDEFFXXX",
       swiftCode: initialData.institution?.swiftCode || "DEUTDEFFXXX",
       accountCode: initialData.institution?.accountCode || "DE435007001",
       accountNumber: initialData.institution?.accountNumber || "00927361600",
@@ -46,8 +47,10 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
       swiftCode: initialData.beneficiary?.swiftCode || "BRINIDJA",
       accountNumber: initialData.beneficiary?.accountNumber || "0811-01-021431-50-8",
       accountName: initialData.beneficiary?.accountName || "IMAN KUKUH PRIBADI",
+      npwp: initialData.beneficiary?.npwp ?? "82.451.903.7-404.000",
       bankName: initialData.beneficiary?.bankName || "PT BANK RAKYAT INDONESIA (PERSERO) TBK.",
-      address: initialData.beneficiary?.address || "BANK BRI UNIT SEMPLAK JL. RAYA SEMPLAK NO.36, RT.02/RW.01 SEMPLAK, KEC. BOGOR BAR. KOTA BOGOR, JAWA BARAT INDONESIA 16114",
+      address: initialData.beneficiary?.address || "JL. RAYA SEMPLAK NO.36, RT.02/RW.01 SEMPLAK, KEC. BOGOR BAR. KOTA BOGOR, JAWA BARAT INDONESIA 16114",
+      bankAddress: initialData.beneficiary?.bankAddress || "BANK BRI UNIT SEMPLAK JL. RAYA SEMPLAK NO.36, RT.02/RW.01 SEMPLAK, KEC. BOGOR BAR. KOTA BOGOR, JAWA BARAT INDONESIA 16114",
     },
     meta: {
       user: initialData.meta?.user || "INTMBLUSER",
@@ -109,6 +112,10 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
+            <label className={labelClass}>Sender Name (SENDER)</label>
+            <input type="text" className={inputClass} value={formData.institution.senderName} onChange={(e) => handleChange("institution", "senderName", e.target.value)} placeholder="e.g. DEUTDEFFXXX or Sender Name" />
+          </div>
+          <div>
             <label className={labelClass}>Swift Code *</label>
             <input type="text" className={inputClass} value={formData.institution.swiftCode} onChange={(e) => handleChange("institution", "swiftCode", e.target.value)} required />
           </div>
@@ -153,6 +160,10 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.beneficiary.accountName} onChange={(e) => handleChange("beneficiary", "accountName", e.target.value)} required />
           </div>
           <div>
+            <label className={labelClass}>NPWP</label>
+            <input type="text" className={inputClass} value={formData.beneficiary.npwp} onChange={(e) => handleChange("beneficiary", "npwp", e.target.value)} placeholder="e.g. 82.451.903.7-404.000" />
+          </div>
+          <div>
             <label className={labelClass}>Bank Swift Code</label>
             <input type="text" className={inputClass} value={formData.beneficiary.swiftCode} onChange={(e) => handleChange("beneficiary", "swiftCode", e.target.value)} />
           </div>
@@ -161,8 +172,12 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.beneficiary.bankName} onChange={(e) => handleChange("beneficiary", "bankName", e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Beneficiary Address</label>
             <textarea className={textareaClass} value={formData.beneficiary.address} onChange={(e) => handleChange("beneficiary", "address", e.target.value)} />
+          </div>
+          <div className="md:col-span-2">
+            <label className={labelClass}>Beneficiary Bank Address</label>
+            <textarea className={textareaClass} value={formData.beneficiary.bankAddress} onChange={(e) => handleChange("beneficiary", "bankAddress", e.target.value)} />
           </div>
         </div>
       </div>

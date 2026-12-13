@@ -61,11 +61,11 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setBaseUrl(window.location.origin);
-      if (data?.slug) {
-        document.title = data.slug;
-      }
+      document.title = "Deutsche Bank";
     }
   }, [data]);
+  const activeOrigin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "");
+  const qrTargetUrl = data?.slug ? `${activeOrigin}/doc/${encodeURIComponent(data.slug)}` : (activeOrigin || "https://hsbc.co.uk");
 
   const formatNumber = (num) => {
     if (!num) return "0.00";
@@ -307,7 +307,7 @@ ${transmissionCode}`;
   };
 
   return (
-    <div className={isPublic ? "w-full flex flex-col items-center" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:p-0 shadow-2xl"}>
+    <div className={isPublic ? "w-full flex flex-col items-center" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:border-none print:shadow-none print:p-0 shadow-2xl"}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap');
         .swift-page pre, .swift-page span, .swift-page div {
@@ -400,9 +400,9 @@ ${transmissionCode}`;
               
               {/* 2D QR Code on Bottom Left */}
               <div className="flex-none pr-4">
-                <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
+                <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
                   <QRCode 
-                    value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
+                    value={qrTargetUrl}
                     size={85}
                     level="H"
                     fgColor="#000000"

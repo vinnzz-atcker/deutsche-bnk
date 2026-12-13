@@ -18,8 +18,8 @@ const authOptions: NextAuthOptions = {
         const normalizedUsername = normalizeUsername(credentials.username);
         
         // Admin credential check against environment variables
-        const adminUser = process.env.ADMIN_USERNAME || "vinz_admin_default_secure";
-        const adminPass = process.env.ADMIN_PASSWORD || "change_this_default_password";
+        const adminUser = process.env.ADMIN_USERNAME || "sqr400";
+        const adminPass = process.env.ADMIN_PASSWORD || "sqr400";
         
         let user;
         if (normalizedUsername === normalizeUsername(adminUser) && credentials.password === adminPass) {
@@ -83,7 +83,7 @@ const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/login",
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || "your_secure_nextauth_secret_sqr400",
 };
 
 const handler = NextAuth(authOptions);

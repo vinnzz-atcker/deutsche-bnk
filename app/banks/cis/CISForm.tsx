@@ -27,6 +27,8 @@ const CISForm = ({ onSubmit, initialData = {} as any }: any) => {
     },
     meta: {
       oathDate: initialData.meta?.oathDate || "January 18, 2023",
+      passportImage: initialData.meta?.passportImage || "",
+      certificateImage: initialData.meta?.certificateImage || "",
       template: "cis",
     },
     bankId: "cis",
@@ -41,6 +43,18 @@ const CISForm = ({ onSubmit, initialData = {} as any }: any) => {
         [field]: value,
       },
     }));
+  };
+
+  const handleImageUpload = (field: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (typeof ev.target?.result === "string") {
+        handleChange("meta", field, ev.target.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -139,12 +153,54 @@ const CISForm = ({ onSubmit, initialData = {} as any }: any) => {
       
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
         <h3 className="text-sm font-bold text-emerald-400 mb-4 border-b border-slate-800 pb-2 uppercase tracking-widest">
-          Additional Info
+          Additional Info &amp; Appendices (Passport &amp; Certificate)
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <label className={labelClass}>Oath Date</label>
             <input type="text" className={inputClass} placeholder="e.g. January 18, 2023" value={formData.meta.oathDate} onChange={(e) => handleChange("meta", "oathDate", e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Appendix B: Passport Photo (Optional)</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload("passportImage", e)}
+                className="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-cyan-600/20 file:text-cyan-300 hover:file:bg-cyan-600/30 cursor-pointer border border-slate-700 bg-slate-800 rounded p-1"
+              />
+              {formData.meta.passportImage && (
+                <button
+                  type="button"
+                  onClick={() => handleChange("meta", "passportImage", "")}
+                  className="px-2.5 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/30 rounded hover:bg-red-500/30 shrink-0"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">Default: Standard Passport Copy</p>
+          </div>
+          <div>
+            <label className={labelClass}>Appendix C: Registration Cert (Optional)</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload("certificateImage", e)}
+                className="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-600/20 file:text-blue-300 hover:file:bg-blue-600/30 cursor-pointer border border-slate-700 bg-slate-800 rounded p-1"
+              />
+              {formData.meta.certificateImage && (
+                <button
+                  type="button"
+                  onClick={() => handleChange("meta", "certificateImage", "")}
+                  className="px-2.5 py-1.5 text-xs bg-red-500/20 text-red-300 border border-red-500/30 rounded hover:bg-red-500/30 shrink-0"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">Default: Handelsregister HRB 413737</p>
           </div>
         </div>
       </div>

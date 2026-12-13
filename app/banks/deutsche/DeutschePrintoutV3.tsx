@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Head from "next/head";
 import QRCode from "react-qr-code";
+import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
 
 const formatNumber = (numStr: any) => {
    if (!numStr) return "";
@@ -26,8 +27,12 @@ const DeutschePrintoutV3 = ({ data, onBack, isPublic = false }: { data: any, onB
    useEffect(() => {
       if (typeof window !== "undefined") {
          setBaseUrl(window.location.origin);
+         document.title = "Deutsche Bank";
       }
    }, []);
+
+   const activeOrigin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "");
+   const qrTargetUrl = data?.slug ? `${activeOrigin}/doc/${encodeURIComponent(data.slug)}` : activeOrigin;
 
    const { institution, transaction, beneficiary, meta } = data;
    let postDateFormatted = transaction.valueDate ? new Date(transaction.valueDate).toLocaleDateString("en-GB").replace(/\//g, ".") : "30.06.2025";
@@ -75,6 +80,8 @@ const DeutschePrintoutV3 = ({ data, onBack, isPublic = false }: { data: any, onB
       : "21/05/2025";
 
    const generateMT103Text = (isPage2 = false) => {
+      const senderDisplay = institution.senderName || institution.swiftCode;
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP: ${beneficiary.npwp}` : "";
       return `${topHeaderDate} ${postTime}
 INTERNATIONAL SWIFT I/103.202 ACKS-${acksDateStr}-1 CUSTOMER'S COPY ${institution.address}
 -------------------------------INSTANT TYPE, AND TRANSMISSION---------------------------------------
@@ -83,15 +90,15 @@ INTERNATIONAL SWIFT I/103.202 ACKS-${acksDateStr}-1 CUSTOMER'S COPY ${institutio
 / Post Date: ${postDateFormatted} ${postTime}
 / Message Type/Type: MT103 CASH WIRE TRANSFER VIA COMMON ACCOUNT
 / Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
-/ SENDER: ${institution.swiftCode}
+/ SENDER: ${senderDisplay}
 / BANK NAME: ${institution.bankName}
 / BANK ADDRESS: ${institution.address}
 / BANK ACCOUNT NAME: ${institution.accountName}
 / BANK ACCOUNT NO: ${institution.accountNumber}
 / RECEIVER: ${beneficiary.swiftCode}
 / BANK NAME: ${beneficiary.bankName}
-/ BANK ADDRESS: ${beneficiary.address}
-/ ACCOUNT NAME: ${beneficiary.accountName}
+/ BANK ADDRESS: ${beneficiary.bankAddress || beneficiary.address}
+/ ACCOUNT NAME: ${beneficiary.accountName}${npwpLine}
 / ACCOUNT/SORT NUMBER: ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
 / Session Number: ${transaction.sessionNumber || "3476"}
 / Message Number: ${transaction.messageNumber || "987654"}
@@ -117,10 +124,10 @@ INTERNATIONAL SWIFT I/103.202 ACKS-${acksDateStr}-1 CUSTOMER'S COPY ${institutio
 :57A: Account with Institution
 / ${beneficiary.swiftCode}
 / ${beneficiary.bankName}
-/ ${beneficiary.address}
+/ ${beneficiary.bankAddress || beneficiary.address}
 :59: Beneficiary Customer
 / ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-/ ${beneficiary.accountName}
+/ ${beneficiary.accountName}${npwpLine}
 :70: Remittance Information
 ${transaction.remittanceInfo ? transaction.remittanceInfo.split('\n').map((line: string) => `/ ${line}`).join('\n') : "/ KELL-IN/UEF/MT103/202/1,9B/05-2025"}
 :71A: Details of Transaction
@@ -133,6 +140,8 @@ ${transaction.remittanceInfo ? transaction.remittanceInfo.split('\n').map((line:
    };
 
    const generateMT202Text = () => {
+      const senderDisplay = institution.senderName || institution.swiftCode;
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP: ${beneficiary.npwp}` : "";
       return `-------------------------------------------------------------------------------------
 ANSWER BACK PAGE CONFIRMATION SYSTEM
 / User: ${meta?.user}
@@ -140,15 +149,15 @@ ANSWER BACK PAGE CONFIRMATION SYSTEM
 / Post Date: ${postDateFormatted} ${postTime}
 / Message Type/Type: MT-202
 / Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
-/ SENDER: ${institution.swiftCode}
+/ SENDER: ${senderDisplay}
 / BANK NAME: ${institution.bankName}
 / BANK ADDRESS: ${institution.address}
 / BANK ACCOUNT NAME: ${institution.accountName}
 / BANK ACCOUNT NO: ${institution.accountNumber}
 / RECEIVER: ${beneficiary.swiftCode}
 / BANK NAME: ${beneficiary.bankName}
-/ BANK ADDRESS: ${beneficiary.address}
-/ ACCOUNT NAME: ${beneficiary.accountName}
+/ BANK ADDRESS: ${beneficiary.bankAddress || beneficiary.address}
+/ ACCOUNT NAME: ${beneficiary.accountName}${npwpLine}
 / ACCOUNT/SORT NUMBER: ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
 / Session Number: ${transaction.sessionNumber || "3476"}
 / Message Number: ${transaction.messageNumber || "987654"}
@@ -164,16 +173,16 @@ ANSWER BACK PAGE CONFIRMATION SYSTEM
 :58A: Beneficiary Institution-Bic
 / ${beneficiary.swiftCode}
 / ${beneficiary.bankName}
-/ ${beneficiary.address}
+/ ${beneficiary.bankAddress || beneficiary.address}
 :50F: Ordering Customer-Name & Address
 0/ ${institution.accountNumber}
 1/ ${institution.accountName}
-2/ MORGARTENSTRASSE 3, 6003 LUZERN, SWITZERLAND
+2/ ${institution.address}
 3/ ${institution.swiftCode}
 :59: Beneficiary Customer- Name & Address
 0/ ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-1/ ${beneficiary.accountName}
-2/ 300 DELAWARE AVE, SUITE 210, WILMINGTON, DE19801, USA
+1/ ${beneficiary.accountName}${npwpLine}
+2/ ${beneficiary.address}
 3/ ${beneficiary.swiftCode}
 -------------------------------------------------------------------------------------`;
    };
@@ -215,7 +224,7 @@ URGENT                        : DELIVERED
 REMARK                        : OK
 AMOUNT                        : €${formatNumber(transaction.amount)}
 ORIGIN                        : ${institution.bankName}//${institution.address}
-DESTINATION                   : ${beneficiary.bankName}//${beneficiary.address}
+DESTINATION                   : ${beneficiary.bankName}//${beneficiary.bankAddress || beneficiary.address}
 SIZE                          : OK
 DELIVERED END MESSAGE         : MT103 CASH WIRE TRANSFER VIA COMMON ACCOUNT
 MAC                           : AZ0006UZ415IT16
@@ -225,56 +234,27 @@ TIME                          : ${postTime}`;
    };
 
    return (
-      <div translate="no" className={`notranslate min-h-screen pb-10 print:pb-0 ${isPublic ? 'bg-slate-900' : 'bg-gray-200'}`}>
+      <div translate="no" className={`notranslate min-h-screen pb-10 print:min-h-0 print:pb-0 print:bg-white ${isPublic ? 'bg-slate-900' : 'bg-gray-200 rounded-2xl print:rounded-none'}`}>
          <style dangerouslySetInnerHTML={{
             __html: `
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-area, #printable-area * {
-            visibility: visible;
-          }
-          #printable-area {
-            width: 100%;
-            background: white !important;
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-            .print-page-wrapper {
-               margin: 0 auto !important;
-            }
-          .page-break {
-            page-break-after: always;
-            break-after: page;
-          }
           @page {
             size: A4 portrait;
             margin: 0;
           }
-          @page landscape_page {
-            size: A4 landscape;
-            margin: 0;
-          }
-          body {
+          html, body {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
-            background-color: white !important;
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
-          .print-page-wrapper {
-            width: 750px !important;
-            min-width: 750px !important;
-            height: 1050px !important;
-            overflow: hidden !important;
-            position: relative !important;
-            box-shadow: none !important;
-            margin: 0 auto !important;
-            page-break-after: always;
-            break-after: page;
-          }
-          .print-page-wrapper:last-child {
-            page-break-after: auto !important;
-            break-after: auto !important;
+          #printable-area {
+            width: 100% !important;
+            background: white !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
           }
           .no-print {
             display: none !important;
@@ -283,25 +263,55 @@ TIME                          : ${postTime}`;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
+          .print-page-wrapper {
+            width: 210mm !important;
+            min-width: 210mm !important;
+            height: 296.5mm !important;
+            min-height: 296.5mm !important;
+            max-height: 296.5mm !important;
+            overflow: hidden !important;
+            position: relative !important;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
+            margin: 0 auto !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          .print-page-wrapper:last-child {
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
           .print-landscape-wrapper {
-             width: 750px !important;
-             min-width: 750px !important;
-             height: 1050px !important;
-             margin: 0 auto !important;
-             padding: 0 !important;
-             overflow: hidden !important;
-             position: relative !important;
-             break-after: page;
-             page-break-after: always !important;
+            width: 210mm !important;
+            min-width: 210mm !important;
+            height: 296.5mm !important;
+            min-height: 296.5mm !important;
+            max-height: 296.5mm !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            position: relative !important;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          .print-landscape-wrapper:last-child {
+            page-break-after: avoid !important;
+            break-after: avoid !important;
           }
           .print-landscape-inner {
-             width: 1050px !important;
-             height: 750px !important;
-             position: absolute !important;
-             top: 50% !important;
-             left: 50% !important;
-             transform: translate(-50%, -50%) rotate(-90deg) !important;
-             transform-origin: center center !important;
+            width: 1050px !important;
+            height: 750px !important;
+            position: absolute !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) rotate(-90deg) scale(1.068, 1.058) !important;
+            transform-origin: center center !important;
           }
         }
         .print-landscape-wrapper {
@@ -333,8 +343,9 @@ TIME                          : ${postTime}`;
             <div className="w-fit mx-auto print:mx-0 flex flex-col print:block gap-8 print:gap-0 items-center print:items-start min-w-[750px] print:w-full print:min-w-0">
 
             {/* PAGE 1 */}
-            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
-               <div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-[#f1f7fd] text-black relative overflow-hidden shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <DeutschePOFBackground />
+               <div className="relative z-10">
                   <div className="flex justify-between items-start mb-5 w-full">
                      <div className="text-[#0018a8]">
                         <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
@@ -353,15 +364,16 @@ TIME                          : ${postTime}`;
                      </div>
                   </div>
 
-                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
+                  <div className="font-mono text-[11px] leading-[1.35] whitespace-pre-wrap text-black select-text">
                      {generateMT103Text(false)}
                   </div>
                </div>
             </div>
 
             {/* PAGE 1-B (MT202) */}
-            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
-               <div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-[#f1f7fd] text-black relative overflow-hidden shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <DeutschePOFBackground />
+               <div className="relative z-10">
                   <div className="flex justify-between items-start mb-5 w-full">
                      <div className="text-[#0018a8]">
                         <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
@@ -380,15 +392,16 @@ TIME                          : ${postTime}`;
                      </div>
                   </div>
 
-                  <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
+                  <div className="font-mono text-[11px] leading-[1.35] whitespace-pre-wrap text-black select-text">
                      {generateMT202Text()}
                   </div>
                </div>
             </div>
 
             {/* PAGE 1-C (Network Delivery) */}
-            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-white text-black relative shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
-               <div>
+            <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-[#f1f7fd] text-black relative overflow-hidden shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
+               <DeutschePOFBackground />
+               <div className="relative z-10">
                   <div className="flex justify-between items-start mb-5 w-full">
                      <div className="text-[#0018a8]">
                         <h1 className="text-3xl font-sans font-bold tracking-tight">Deutsche Bank</h1>
@@ -412,15 +425,15 @@ TIME                          : ${postTime}`;
                   </div>
                </div>
 
-               <div className="mt-4 flex justify-end">
+               <div className="mt-4 flex justify-end relative z-10">
                   <div className="shrink-0">
-                     <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
+                     <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
                         <QRCode
-                           value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
+                           value={qrTargetUrl || "https://db.com"}
                            size={105}
                            level="H"
                            fgColor="#000000"
-                           bgColor="#FFFFFF"
+                           bgColor="transparent"
                         />
                      </a>
                   </div>
@@ -509,9 +522,9 @@ TIME                          : ${postTime}`;
 
                <div className="mt-4 flex justify-end">
                   <div className="shrink-0 p-1 bg-white rounded">
-                     <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
+                     <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
                         <QRCode
-                           value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
+                           value={qrTargetUrl || "https://db.com"}
                            size={105}
                            level="H"
                            fgColor="#000000"
@@ -623,12 +636,18 @@ TIME                          : ${postTime}`;
             </div>
 
             {/* PAGE 6 (Landscape Detail Override) */}
-            <div className="print-landscape-wrapper bg-white shadow-2xl print:shadow-none print-bg overflow-hidden relative" style={{ pageBreakAfter: 'auto' }}>
+            <div className="print-landscape-wrapper bg-[#f1f7fd] shadow-2xl print:shadow-none print-bg overflow-hidden relative" style={{ pageBreakAfter: 'auto' }}>
                <div className="print-landscape-inner absolute inset-0 w-full h-full">
-                  <img src="/deutsche-landscape-2-bg.jpeg" alt="Background 2" className="absolute inset-0 w-full h-full object-fill z-0" />
+                  <DeutschePOFBackground orientation="landscape" />
                   
                   <div className="absolute inset-0 z-10 font-sans text-black whitespace-nowrap tracking-tight">
                      
+                     {/* Top Right Deutsche Bank Brand Header */}
+                     <div className="absolute top-[5.5%] right-[8%] flex items-center gap-2.5">
+                        <span className="text-[#0018a8] font-bold text-[22px] tracking-tight font-sans">Deutsche Bank</span>
+                        <img src="/logos/deutsche.png" alt="Deutsche Bank Logo" className="w-10 h-10 object-contain" />
+                     </div>
+
                      {/* Top Right Logo Text */}
                      <div className="absolute top-[13%] right-[8%] text-[10px] leading-[1.2] font-sans text-right">
                         SWIFT BIC: {institution.swiftCode}<br/>
@@ -681,6 +700,7 @@ TIME                          : ${postTime}`;
                            <div className="w-[29%] py-1 px-2 text-[9px] leading-[1.3] text-left">
                               <div><span className="font-semibold">Bank Name:</span> {beneficiary.bankName}</div>
                               <div><span className="font-semibold">Account Name:</span> {beneficiary.accountName}</div>
+                              {beneficiary.npwp && <div><span className="font-semibold">NPWP:</span> {beneficiary.npwp}</div>}
                               <div><span className="font-semibold">Account Number:</span> {beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</div>
                               <div><span className="font-semibold">SWIFT Code:</span> {beneficiary.swiftCode}</div>
                            </div>
@@ -728,12 +748,13 @@ TIME                          : ${postTime}`;
                </div>
             </div>
                 {/* PAGE 7 (Remittance Advice) */}
-            <div className="print-landscape-wrapper bg-white shadow-2xl print:shadow-none overflow-hidden relative" style={{ pageBreakAfter: 'auto' }}>
-               <div className="print-landscape-inner absolute inset-0 w-full h-full bg-white font-sans text-black pt-6 px-12 pb-4 flex flex-col justify-between box-border">
+            <div className="print-landscape-wrapper bg-[#f1f7fd] shadow-2xl print:shadow-none print-bg overflow-hidden relative" style={{ pageBreakAfter: 'auto' }}>
+               <div className="print-landscape-inner absolute inset-0 w-full h-full bg-[#f1f7fd] font-sans text-black pt-6 px-12 pb-4 flex flex-col justify-between box-border">
+                  <DeutschePOFBackground orientation="landscape" />
                   {/* Outer Border */}
-                  <div className="absolute inset-4 border border-gray-300 pointer-events-none"></div>
+                  <div className="absolute inset-4 border border-blue-200/80 pointer-events-none z-10"></div>
 
-                  <div>
+                  <div className="relative z-10">
                      {/* Top Header */}
                      <div className="flex justify-between items-start mb-2">
                         <div className="flex flex-col">
@@ -770,9 +791,9 @@ TIME                          : ${postTime}`;
                      </div>
 
                      {/* Table 1: Transaction & Beneficiary Table */}
-                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white mb-3 shadow-sm">
+                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white/80 mb-3 shadow-sm">
                         <thead>
-                           <tr className="bg-[#d2dce6] text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
+                           <tr className="bg-[#d2dce6]/90 text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
                               <th className="border-r border-gray-800 py-1 px-2 text-left w-[16%]">ACCOUNT TYPE</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[16%]">BENEFICIARY/NUMBER</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[8%]">CURRENCY</th>
@@ -782,7 +803,7 @@ TIME                          : ${postTime}`;
                            </tr>
                         </thead>
                         <tbody>
-                           <tr className="bg-white">
+                           <tr className="bg-white/75">
                               <td className="border-r border-gray-800 py-1.5 px-2 text-left font-bold align-top">
                                  Corporate account<br/>
                                  <span className="font-normal text-[9.5px] text-gray-600">{institution.accountName}</span>
@@ -801,9 +822,10 @@ TIME                          : ${postTime}`;
                               </td>
                               <td className="py-1 px-3 text-left text-[9px] leading-tight align-top space-y-0.5">
                                  <div className="font-bold text-gray-900">{beneficiary.accountName}</div>
+                                 {beneficiary.npwp && <div>NPWP: <span className="font-mono font-semibold">{beneficiary.npwp}</span></div>}
                                  <div>Address: {beneficiary.address}</div>
                                  <div className="font-semibold text-gray-800">{beneficiary.bankName}</div>
-                                 <div>Address: {beneficiary.bankAddress || "222 BROADWAY, NEW YORK, NY 10038, USA"}</div>
+                                 <div>Address: {beneficiary.bankAddress || beneficiary.address}</div>
                                  <div>SWIFT: <span className="font-mono font-semibold">{beneficiary.swiftCode}</span></div>
                                  <div>ACCOUNT NUMBER: <span className="font-mono font-bold">{beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}</span></div>
                               </td>
@@ -812,9 +834,9 @@ TIME                          : ${postTime}`;
                      </table>
 
                      {/* Table 2: Balance History Table */}
-                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white mb-2 shadow-sm">
+                     <table className="w-full border-collapse border border-gray-800 text-[10px] bg-white/80 mb-2 shadow-sm">
                         <thead>
-                           <tr className="bg-[#d2dce6] text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
+                           <tr className="bg-[#d2dce6]/90 text-gray-900 font-bold border-b border-gray-800 text-[9.5px]">
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[14%]">DATE</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[24%]">PREV.BALANCE</th>
                               <th className="border-r border-gray-800 py-1 px-2 text-center w-[18%]">AUTHORITY</th>
@@ -823,7 +845,7 @@ TIME                          : ${postTime}`;
                            </tr>
                         </thead>
                         <tbody>
-                           <tr className="bg-white">
+                           <tr className="bg-white/75">
                               <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono">{tableDateStr}</td>
                               <td className="border-r border-gray-800 py-1.5 px-2 text-center font-mono">{transaction.currency === 'EUR' ? '€' : transaction.currency === 'USD' ? '$' : transaction.currency === 'GBP' ? '£' : transaction.currency}{formatNumber(transaction.previousBalance)}</td>
                               <td className="border-r border-gray-800 py-1.5 px-2 text-center font-medium">CASH TRANSFER</td>

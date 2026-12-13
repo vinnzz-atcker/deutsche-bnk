@@ -1,9 +1,14 @@
 import crypto from "crypto";
 import { Pool } from "pg";
 
+const NEON_DEFAULT_URL = "postgresql://neondb_owner:npg_Ncy4svZ5GDCd@ep-square-block-b3fy5evz-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+
 // Configure PostgreSQL connection pool
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || "postgresql://postgres:password@localhost:5432/sqr400"
+  connectionString: process.env.DATABASE_URL || NEON_DEFAULT_URL,
+  ssl: {
+    rejectUnauthorized: false
+  }
 });
 
 // Globally tracked online users: Map of username -> lastActiveTimestamp

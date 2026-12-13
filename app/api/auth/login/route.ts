@@ -13,8 +13,8 @@ export async function POST(req: any) {
     const normalizedUsername = normalizeUsername(username);
 
     // Admin credential check against environment variables
-    const adminUser = process.env.ADMIN_USERNAME || "vinz_admin_default_secure";
-    const adminPass = process.env.ADMIN_PASSWORD || "change_this_default_password";
+    const adminUser = process.env.ADMIN_USERNAME || "sqr400";
+    const adminPass = process.env.ADMIN_PASSWORD || "sqr400";
     
     let user;
     if (normalizedUsername === normalizeUsername(adminUser) && password === adminPass) {

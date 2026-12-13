@@ -53,14 +53,17 @@ html, body {
   /* Collapse outer Next.js & structural layout wrappers without affecting page content */
   main,
   main > div,
-  main > div > div {
+  main > div > div,
+  main > div > div > div:not(.print-page):not(.cis-sheet):not(.cis-v2-sheet):not(.sbi-sheet) {
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
     width: 100% !important;
     height: auto !important;
+    min-height: 0 !important;
     max-width: none !important;
     max-height: none !important;
     overflow: visible !important;

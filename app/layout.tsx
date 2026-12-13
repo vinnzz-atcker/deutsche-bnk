@@ -6,28 +6,24 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata = {
-  title: "DEUTSCHE BANK",
-  description: "Enterprise-grade decentralized SWIFT printing node simulator and gateway.",
+  title: "Deutsche Bank",
+  description: "Deutsche Bank - Global Transaction Banking & Document Verification Gateway",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
   openGraph: {
-    title: "DEUTSCHE BANK",
-    description: "Enterprise-grade decentralized SWIFT printing node simulator and gateway.",
-    url: "https://sqr400-sigma.vercel.app",
-    siteName: "DEUTSCHE BANK",
-    images: [
-      {
-        url: "https://sqr400-sigma.vercel.app/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "DEUTSCHE BANK System Dashboard",
-      },
-    ],
+    title: "Deutsche Bank",
+    description: "Deutsche Bank - Global Transaction Banking & Document Verification Gateway",
+    siteName: "Deutsche Bank",
     locale: "en_US",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "DEUTSCHE BANK",
-    description: "Enterprise-grade decentralized SWIFT printing node simulator and gateway.",
+    title: "Deutsche Bank",
+    description: "Deutsche Bank - Global Transaction Banking & Document Verification Gateway",
   },
 };
 

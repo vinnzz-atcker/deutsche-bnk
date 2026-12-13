@@ -5,6 +5,7 @@ import { useState } from "react";
 const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
   const [formData, setFormData] = useState({
     institution: {
+      senderName: initialData.institution?.senderName || initialData.institution?.swiftCode || "DEUTDEFF9925",
       swiftCode: initialData.institution?.swiftCode || "DEUTDEFF9925",
       accountNumber: initialData.institution?.accountNumber || "DE07370700600359752300",
       accountName: initialData.institution?.accountName || "DEUTSCHE TRADING GMBH",
@@ -13,6 +14,8 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
     },
     transaction: {
       messageReference: initialData.transaction?.messageReference || "20230413DEUTDEFF992520230413",
+      messageInputReference: initialData.transaction?.messageInputReference || initialData.transaction?.messageReference || "20230413DEUTDEFF992520230413",
+      messageOutputReference: initialData.transaction?.messageOutputReference || "500700100951392000BNINIDJAXXX5809325104131N",
       senderReference: initialData.transaction?.senderReference || "DEUTDEFF992541320116 ",
       transactionCode: initialData.transaction?.transactionCode || "DEUTDEFF992541320116",
       bankOperationCode: initialData.transaction?.bankOperationCode || "CRED",
@@ -31,6 +34,7 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
       bankCode: initialData.beneficiary?.bankCode || "",
       accountNumber: initialData.beneficiary?.accountNumber || "0359752300",
       accountName: initialData.beneficiary?.accountName || "PT DEUTSCHE BENEFICIARY INDO",
+      npwp: initialData.beneficiary?.npwp ?? "82.451.903.7-404.000",
       bankName: initialData.beneficiary?.bankName || "PT BANK NEGARA INDONESIA TBK",
       address: initialData.beneficiary?.address || "KCU KEDIRI, JL. BRAWIJAYA NO. 17, JAWA TIMUR",
     },
@@ -96,6 +100,16 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
         </h3>
         <p className="text-sm text-slate-500 italic mb-4">Sender Bank and Account Info</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>Sender Name (SENDER)</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.institution.senderName}
+              onChange={(e) => handleChange("institution", "senderName", e.target.value)}
+              placeholder="e.g. DEUTDEFF9925 or Sender Name"
+            />
+          </div>
           <div>
             <label className={labelClass}>Swift Code *</label>
             <input
@@ -173,6 +187,16 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
+            <label className={labelClass}>NPWP</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.beneficiary.npwp}
+              onChange={(e) => handleChange("beneficiary", "npwp", e.target.value)}
+              placeholder="e.g. 82.451.903.7-404.000"
+            />
+          </div>
+          <div>
             <label className={labelClass}>Bank Code</label>
             <input
               type="text"
@@ -226,6 +250,24 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
               className={inputClass}
               value={formData.transaction.messageReference}
               onChange={(e) => handleChange("transaction", "messageReference", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Message Input Reference</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.transaction.messageInputReference}
+              onChange={(e) => handleChange("transaction", "messageInputReference", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Message Output Reference</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.transaction.messageOutputReference}
+              onChange={(e) => handleChange("transaction", "messageOutputReference", e.target.value)}
             />
           </div>
           <div>

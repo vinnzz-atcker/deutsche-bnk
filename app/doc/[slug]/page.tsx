@@ -10,6 +10,7 @@ import POFPrintout from "@/app/banks/pof/POFPrintout";
 
 import CISPrintout from "@/app/banks/cis/CISPrintout";
 import CISPrintoutV2 from "@/app/banks/cis/CISPrintoutV2";
+import BSIView from "@/app/banks/bsi/BSIView";
 
 export default function PublicDocumentPage() {
   const { slug } = useParams();
@@ -18,6 +19,9 @@ export default function PublicDocumentPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      document.title = "Deutsche Bank";
+    }
     // Override viewport for this specific page so the A4 document fits on mobile screens without being cut off
     const meta = document.querySelector('meta[name="viewport"]');
     if (meta) {
@@ -109,6 +113,12 @@ export default function PublicDocumentPage() {
     return (
       <div translate="no" className="notranslate min-h-screen bg-gray-100 print:bg-white flex flex-col items-center py-8 print:py-0 px-2 print:px-0 overflow-x-auto print:overflow-visible">
         <CISPrintoutV2 data={data} isPublic={true} />
+      </div>
+    );
+  } else if (data.bankId === "bsi") {
+    return (
+      <div translate="no" className="notranslate min-h-screen bg-[#2b2f2d] print:bg-transparent flex flex-col items-center py-8 print:py-0 px-2 print:px-0 overflow-x-auto print:overflow-visible">
+        <BSIView data={data} isPublic={true} />
       </div>
     );
   }

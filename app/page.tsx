@@ -12,7 +12,7 @@ import BNIForm from "./banks/bni/BNIForm";
 import DeutscheForm from "./banks/deutsche/DeutscheForm";
 import DeutscheFormV2 from "./banks/deutsche/DeutscheFormV2";
 import DeutscheFormV3 from "./banks/deutsche/DeutscheFormV3";
-import MandiriForm from "./banks/mandiri/MandiriForm";
+import BSIView from "./banks/bsi/BSIView";
 import BCAForm from "./banks/bca/BCAForm";
 import CitiForm from "./banks/citi/CitiForm";
 import CISForm from "./banks/cis/CISForm";
@@ -38,6 +38,12 @@ export default function Home() {
   const [settingsError, setSettingsError] = useState("");
   const [settingsSuccess, setSettingsSuccess] = useState("");
   const [settingsLoading, setSettingsLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      document.title = "Deutsche Bank";
+    }
+  }, [selectedBank, showResult]);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -205,8 +211,8 @@ export default function Home() {
         return <DeutscheFormV2 onSubmit={handleSubmit} />;
       case "deutsche_v3":
         return <DeutscheFormV3 onSubmit={handleSubmit} />;
-      case "mandiri":
-        return <MandiriForm onSubmit={handleSubmit} />;
+      case "bsi":
+        return <BSIView onSubmit={handleSubmit} />;
       case "bca":
         return <BCAForm onSubmit={handleSubmit} />;
       case "citi":

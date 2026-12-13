@@ -23,13 +23,29 @@ const POFPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: (
     if (!isPublic) {
       document.body.classList.add("print-mode");
     }
-    setBaseUrl(window.location.origin);
+    if (typeof window !== "undefined") {
+      setBaseUrl(window.location.origin);
+      document.title = "Deutsche Bank";
+    }
   }, [isPublic]);
 
-  const qrValue = data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl;
+  const activeOrigin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "");
+  const qrValue = data?.slug ? `${activeOrigin}/doc/${encodeURIComponent(data.slug)}` : (activeOrigin || "https://db.com");
 
   return (
-    <div className={isPublic ? "w-full flex flex-col items-center bg-slate-950 min-h-screen py-8" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:border-none print:p-0 shadow-2xl text-slate-100"}>
+    <div className={isPublic ? "w-full flex flex-col items-center bg-slate-950 min-h-screen py-8 print:py-0 print:bg-white" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:border-none print:shadow-none print:p-0 shadow-2xl text-slate-100"}>
+      <style>{`
+        @media print {
+          #pof-printout-page {
+            padding: 0 !important;
+            width: 210mm !important;
+            height: 296.5mm !important;
+            min-height: 296.5mm !important;
+            max-height: 296.5mm !important;
+            overflow: hidden !important;
+          }
+        }
+      `}</style>
       
       {/* Back and Print buttons */}
       {!isPublic && (
@@ -66,7 +82,8 @@ const POFPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: (
         className={`flex flex-col items-center gap-8 ${isPublic ? 'my-0 print:my-0' : 'my-4'} print:my-0 print:gap-0 ${isPublic ? 'bg-transparent py-0' : 'bg-slate-950/60 py-8 px-4 rounded-2xl'} print:bg-white print:p-0`}
       >
         <div 
-          className={`w-full max-w-[210mm] min-h-[297mm] mx-auto bg-white text-black ${isPublic ? 'shadow-2xl' : 'shadow-2xl'} print:shadow-none print:p-0 relative font-sans text-[12px] print-page overflow-hidden`} 
+          id="pof-printout-page"
+          className={`w-[210mm] max-w-[210mm] h-[297mm] shrink-0 mx-auto bg-white text-black ${isPublic ? 'shadow-2xl' : 'shadow-2xl'} print:shadow-none print:p-0 relative font-sans text-[12px] print-page overflow-hidden`} 
           style={{ fontFamily: "Arial, sans-serif" }}
         >
           

@@ -7,6 +7,7 @@ import DeutschePrintoutV3 from "../banks/deutsche/DeutschePrintoutV3";
 import CISPrintout from "../banks/cis/CISPrintout";
 import CISPrintoutV2 from "../banks/cis/CISPrintoutV2";
 import POFPrintout from "../banks/pof/POFPrintout";
+import BSIView from "../banks/bsi/BSIView";
 
 const TransactionResult = ({ data, onBack }) => {
   // Cek bank ID, render sesuai bank
@@ -36,6 +37,10 @@ const TransactionResult = ({ data, onBack }) => {
 
   if (data?.bankId === "pof") {
     return <POFPrintout data={data} onBack={onBack} />;
+  }
+
+  if (data?.bankId === "bsi") {
+    return <BSIView data={data} onBack={onBack} isResult={true} />;
   }
 
   // Default fallback untuk bank lain (sementara)

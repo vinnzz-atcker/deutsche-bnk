@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
+import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
 
 // Code-128 structured barcode element (optimized width & height for authentic SWIFT receipts)
 const Barcode = ({ value }) => {
@@ -91,11 +92,11 @@ const DeutschePrintout = ({ data, onBack, isPublic = false }: { data: any, onBac
   useEffect(() => {
     if (typeof window !== "undefined") {
       setBaseUrl(window.location.origin);
-      if (data?.slug) {
-        document.title = data.slug;
-      }
+      document.title = "Deutsche Bank";
     }
   }, [data]);
+  const activeOrigin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "");
+  const qrTargetUrl = data?.slug ? `${activeOrigin}/doc/${encodeURIComponent(data.slug)}` : activeOrigin;
   const formatNumber = (num) => {
     if (!num) return "0.00";
     return new Intl.NumberFormat("en-US", {
@@ -137,43 +138,115 @@ const DeutschePrintout = ({ data, onBack, isPublic = false }: { data: any, onBac
 
   const senderRef = (transaction.senderReference || "DE72461936640139").toUpperCase();
   const senderSwift = (institution.swiftCode || "DEUTDEFF9925").toUpperCase();
+  const senderDisplay = (institution.senderName || senderSwift).toUpperCase();
   const receiverSwift = (beneficiary.swiftCode || "BRINIDJA").toUpperCase();
+  const receiverNpwp = (beneficiary.npwp || "").trim().toUpperCase();
 
   const preStyle = {
     fontFamily: "'Courier Prime', 'Courier New', Courier, monospace",
     fontWeight: "bold", // PDF shows very bold and dark Courier text
     fontSize: "9.5px",
-    lineHeight: "10.5px",
+    lineHeight: "9.8px",
     color: "#000000",
     letterSpacing: "0px",
     width: "100%",
   };
 
-  const page1Text = `MESSAGE REFERENCE: ${transaction.messageReference || "20230413DEUTDEFF992520230413"}                       CUSTOMER'S COPY
+  const MAX_COLS = 96;
+
+  const wrapParagraph = (text: string, maxCols = MAX_COLS) => {
+    const clean = (text || "").replace(/\s+/g, " ").trim();
+    if (clean.length <= maxCols) return clean;
+    const words = clean.split(" ");
+    const lines: string[] = [];
+    let current = "";
+    for (const word of words) {
+      if (!current) {
+        if (word.length > maxCols) {
+          for (let i = 0; i < word.length; i += maxCols) {
+            lines.push(word.slice(i, i + maxCols));
+          }
+          current = lines.pop() || "";
+        } else {
+          current = word;
+        }
+      } else if (current.length + 1 + word.length <= maxCols) {
+        current += " " + word;
+      } else {
+        lines.push(current);
+        if (word.length > maxCols) {
+          for (let i = 0; i < word.length; i += maxCols) {
+            lines.push(word.slice(i, i + maxCols));
+          }
+          current = lines.pop() || "";
+        } else {
+          current = word;
+        }
+      }
+    }
+    if (current) lines.push(current);
+    return lines.join("\n");
+  };
+
+  const wrapField = (prefix: string, value: string, maxCols = MAX_COLS) => {
+    const cleanVal = (value || "").replace(/\s+/g, " ").trim();
+    const avail = Math.max(20, maxCols - prefix.length);
+    if (cleanVal.length <= avail) return `${prefix}${cleanVal}`;
+    const indent = " ".repeat(prefix.length);
+    const wrappedVal = wrapParagraph(cleanVal, avail);
+    return wrappedVal
+      .split("\n")
+      .map((line, idx) => (idx === 0 ? `${prefix}${line}` : `${indent}${line}`))
+      .join("\n");
+  };
+
+  const msgRefVal = (transaction.messageReference || "20230413DEUTDEFF992520230413").trim();
+  const headerLeft = `MESSAGE REFERENCE: ${msgRefVal}`;
+  const headerRight = "CUSTOMER'S COPY";
+  const headerGap = " ".repeat(Math.max(2, 86 - headerLeft.length - headerRight.length));
+
+  const senderBankName = (institution.bankName || "DEUTSCHE BANK AG").toUpperCase();
+  const senderAddress = (institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase();
+  const senderAccName = (institution.accountName || "AVANTULO S.A.").toUpperCase();
+  const senderAccNo = (institution.accountNumber || "DE60500700100361982244").toUpperCase();
+
+  const receiverBankName = (beneficiary.bankName || "PTBANKRAKYATINDONESIA (PERSERO) TBK").toUpperCase();
+  const receiverAddress = (beneficiary.address || "BANKBRIUNITSEMPLAKJL.RAYA SEMPLAKNO.36,RT.02/RW.01").toUpperCase();
+  const receiverAccName = (beneficiary.accountName || "IMAN KUKUH PRIBADI").toUpperCase();
+  const receiverAccNo = (beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber || "0811-01-021431-50-8").toUpperCase();
+  const remittanceVal = (transaction.remittanceInfo || "INVESTMENT AGREEMENT NUMBER:DCL-PRC-01").toUpperCase();
+
+  const narrativeMain = wrapParagraph(
+    `/// FOR AND ON BEHALF OF OUR CLIENT ${senderAccName}, WITH ACCOUNT NUMBER: ${senderAccNo}, WE ${senderBankName}, ${senderAddress} HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND PAID FOR INVESTMENTS PURPOSES SWIFT MT103TT CASH TRANSFER WITH UETR CODE IS FOR IMMEDIATE CASH-INSTANT SAME DAY VALUE AND NO MAIL OR SWIFT CONFIRMATION SHALL FOLLOW.`
+  );
+  const narrativeBehalf = wrapParagraph(`FOR AND ON BEHALF OF ${senderBankName}, ${senderAddress}.`);
+  const narrativeFooterAddr = wrapParagraph(`${senderAddress}.`);
+
+  const page1Text = `${headerLeft}${headerGap}${headerRight}
 ----------------------------INSTANCE TYPE AND TRANSMISSION----------------------------
 *** NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT (ACK)
 *** NETWORK DELIVERY STATUS   : NETWORK ACK
 *** PRIORITY/DELIVERY         : NORMAL
-*** MESSAGE INPUT REFERENCE   : ${transaction.messageReference || "20230413" + senderSwift + "20230413"}
-*** MESSAGE OUTPUT REFERENCE  : 500700100951392000${receiverSwift}5809325104131N
+${wrapField("*** MESSAGE INPUT REFERENCE   : ", (transaction.messageInputReference || transaction.messageReference || "20230413" + senderSwift + "20230413").toUpperCase())}
+${wrapField("*** MESSAGE OUTPUT REFERENCE  : ", (transaction.messageOutputReference || `500700100951392000${receiverSwift}5809325104131N`).toUpperCase())}
 --------------------------------SWIFT MESSAGE HEADER--------------------------------
 ***SWIFT INPUT      : SWIFT MT103TT CASH TRANSFER
 FROM:
-***SENDER           : ${senderSwift}
-***BANK NAME        : ${(institution.bankName || "DEUTSCHE BANK AG").toUpperCase()}
-***BANK ADDRESS     : ${(institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase()}
-***ACCOUNT NAME     : ${(institution.accountName || "AVANTULO S.A.").toUpperCase()}
-***ACCOUNT NUMBER   : ${(institution.accountNumber || "DE60500700100361982244").toUpperCase()}
+${wrapField("***SENDER           : ", senderDisplay)}
+${wrapField("***BANK NAME        : ", senderBankName)}
+${wrapField("***BANK ADDRESS     : ", senderAddress)}
+${wrapField("***ACCOUNT NAME     : ", senderAccName)}
+${wrapField("***ACCOUNT NUMBER   : ", senderAccNo)}
 ***SWIFT CODE       : ${senderSwift}
 TO:
-***BANK NAME        : ${(beneficiary.bankName || "PTBANKRAKYATINDONESIA (PERSERO) TBK").toUpperCase()}
-***BANK ADDRESS     : ${(beneficiary.address || "BANKBRIUNITSEMPLAKJL.RAYA SEMPLAKNO.36,RT.02/RW.01").toUpperCase()}
-***ACCOUNT NAME     : ${(beneficiary.accountName || "IMAN KUKUH PRIBADI").toUpperCase()}
-***ACCOUNT NUMBER   : ${(beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber || "0811-01-021431-50-8").toUpperCase()}
+${wrapField("***BANK NAME        : ", receiverBankName)}
+${wrapField("***BANK ADDRESS     : ", receiverAddress)}
+${wrapField("***ACCOUNT NAME     : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("***NPWP             : ", receiverNpwp) : ""}
+${wrapField("***ACCOUNT NUMBER   : ", receiverAccNo)}
 ***SWIFT CODE       : ${receiverSwift}
 -----------------------------------MESSAGE TEXT-----------------------------------
-*** F20:      TRANSACTION REFERENCE CODE     : ${senderRef}
-*** F23B:     BANK OPERATION CODE            : CRED
+${wrapField("*** F20:      TRANSACTION REFERENCE CODE     : ", senderRef)}
+*** F23B:     BANK OPERATION CODE            : ${(transaction.bankOperationCode || "CRED").toUpperCase()}
 *** F32A:     CURRENCY/INSTRUCTED
               DATE                           : ${dates.dateStr}
               CURRENCY                       : ${currencyUpper}
@@ -182,21 +255,21 @@ TO:
               CURRENCY                       : ${currencyUpper}
               AMOUNT                         : €${amtFormatted}
 *** F50K:     ORDERING CUSTOMER-NAME & ADDRESS
-              ACCOUNT NUMBER                 : ${(institution.accountNumber || "DE60500700100361982244").toUpperCase()}
-              ACCOUNT NAME                   : ${(institution.accountName || "AVANTULO S.A.").toUpperCase()}
-              ACCOUNT ADDRESS                : ${(institution.address || "AVANTULO TOWER SI, II, II & SOHO CENTRE CALLE 50").toUpperCase()}
+${wrapField("              ACCOUNT NUMBER                 : ", senderAccNo)}
+${wrapField("              ACCOUNT NAME                   : ", senderAccName)}
+${wrapField("              ACCOUNT ADDRESS                : ", senderAddress)}
 *** F52A:     ORDERING INSTITUTION
-              SENDER                         : ${senderSwift}
-              BANK NAME                      : ${(institution.bankName || "DEUTSCHE BANK AG").toUpperCase()}
-              BANK ADDRESS                   : ${(institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase()}
+${wrapField("              SENDER                         : ", senderDisplay)}
+${wrapField("              BANK NAME                      : ", senderBankName)}
+${wrapField("              BANK ADDRESS                   : ", senderAddress)}
 *** F57A:     ACCOUNT WITH INSTITUTION
               RECEIVER SWIFT                 : ${receiverSwift}
-              BANK RECEIVER                  : ${(beneficiary.bankName || "PTBANKRAKYATINDONESIA (PERSERO) TBK").toUpperCase()}
-              BANK ADDRESS                   : ${(beneficiary.address || "BANKBRIUNITSEMPLAKJL.RAYA SEMPLAKNO.36,RT.02/RW.01").toUpperCase()}
+${wrapField("              BANK RECEIVER                  : ", receiverBankName)}
+${wrapField("              BANK ADDRESS                   : ", receiverAddress)}
 *** F59       BENEFICIARY CUSTOMER
-              ACCOUNT NAME                   : ${(beneficiary.accountName || "IMAN KUKUH PRIBADI").toUpperCase()}
-              ACCOUNT NUMBER                 : ${(beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber || "0811-01-021431-50-8").toUpperCase()}
-*** F70:      REMITTANCE INFORMATION         : ${(transaction.remittanceInfo || "INVESTMENT AGREEMENT NUMBER:DCL-PRC-01").toUpperCase()}
+${wrapField("              ACCOUNT NAME                   : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("              NPWP                           : ", receiverNpwp) : ""}
+${wrapField("              ACCOUNT NUMBER                 : ", receiverAccNo)}
+${wrapField("*** F70:      REMITTANCE INFORMATION         : ", remittanceVal)}
 *** F71A:     DETAILS OF CHARGES             : ${charges}
 *** F72:      SENDER TO RECEIVER INFORMATION : FOR INVESTMENT
             /// PLEASE ADVISE THE BENEFICIARY OF THIS SWIFT THIS TRANSFER IS VALID FOR PAYMENT
@@ -204,20 +277,15 @@ TO:
             /// SWIFT MT103TT CASH TRANSFER CAN BE RELIED UPON FOR FULL CASH.
 *** F77B:     REGULATORY REPORTING: €${amtFormatted}
 *** F79:      NARRATIVE
-/// FOR AND ON BEHALF OF OUR CLIENT ${(institution.accountName || "AVANTULO S.A.").toUpperCase()}, WITH ACCOUNT NUMBER:
-${(institution.accountNumber || "DE60500700100361982244").toUpperCase()}, WE ${(institution.bankName || "DEUTSCHE BANK AG").toUpperCase()}, ${(institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase()}
-HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND
-TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND PAID FOR INVESTMENTS
-PURPOSES SWIFT MT103TT CASH TRANSFER WITH UETR CODE IS FOR IMMEDIATE CASH-INSTANT SAME DAY
-VALUE AND NO MAIL OR SWIFT CONFIRMATION SHALL FOLLOW.
+${narrativeMain}
 
-FOR AND ON BEHALF OF ${(institution.bankName || "DEUTSCHE BANK AG").toUpperCase()}, ${(institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase()}.
+${narrativeBehalf}
 AUTOMATED MESSAGE DOESN'T NEED ANY SIGNATURE
 
 AUTHORIZED OFFICER 1: MARCUS SCHENCK, CHIEF OPERATING OFFICER (PIN: 75456CFO)
 AUTHORIZED OFFICER 2: CHRISTIAN SEWING, CHIEF EXECUTIVE OFFICER (ID: CS9089)
 FOR AND ON BEHALF OF DEUTSCHE BANK AG
-${(institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase()}.`;
+${narrativeFooterAddr}`;
 
   const page2Text = `--------------------------------MESSAGE TRAILER--------------------------------
 HK:8983417752320
@@ -271,11 +339,16 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
 --------------------------------END OF TRANSMISSION------------------------------------`;
 
   return (
-    <div className={isPublic ? "w-full flex flex-col items-center" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:p-0 shadow-2xl"}>
+    <div className={isPublic ? "w-full flex flex-col items-center" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:border-none print:shadow-none print:p-0 shadow-2xl"}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap');
         .swift-page pre, .swift-page span, .swift-page div {
           font-family: 'Courier Prime', 'Courier New', Courier, monospace !important;
+        }
+        #deutsche-printout-page1,
+        #deutsche-printout-page2 {
+          padding-top: 8.5mm !important;
+          padding-bottom: 10mm !important;
         }
       `}</style>
 
@@ -314,43 +387,44 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
       >
 
         {/* PAGE 1 */}
-        <div className={`swift-page print-page relative flex flex-col bg-white ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page1">
-          <div className="w-[620px] mx-auto flex flex-col">
+        <div className={`swift-page print-page relative overflow-hidden flex flex-col bg-[#f1f7fd] ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page1">
+          <DeutschePOFBackground />
+          <div className="w-[620px] mx-auto flex flex-col relative">
 
-            {/* Header: Barcode (Left), Logo (Right) */}
-            <div className="flex justify-between items-start mb-2 w-full pt-4">
-              <div className="flex flex-col items-start">
-                <div className="inline-flex flex-col items-center mb-2 -ml-2">
-                  <img
-                    src="/logos/deutsche-barcode.png"
-                    alt="Barcode"
-                    className="h-[40px] object-contain mix-blend-multiply"
-                  />
-                  <div className="font-mono text-[12px] tracking-[0.2em] text-gray-900 mt-1">
-                    {senderRef}
-                  </div>
-                </div>
-                <div className="font-mono text-[11px] font-bold whitespace-pre leading-snug">
-                  {`FROM:      ${senderSwift}      ${dates.dateStr}\nTO:        ${receiverSwift}      ${dates.timeStr}`}
+            {/* Header: Barcode (Left) & Logo (Right) — Aligned Level & Higher Up */}
+            <div className="flex justify-between items-center w-full mb-4">
+              <div className="inline-flex flex-col items-center">
+                <img
+                  src="/logos/deutsche-barcode.png"
+                  alt="Barcode"
+                  className="h-[38px] object-contain mix-blend-multiply"
+                />
+                <div className="font-mono text-[11.5px] tracking-[0.18em] text-gray-900 mt-1 leading-none">
+                  {senderRef}
                 </div>
               </div>
 
-              <div className="flex items-center mt-2 pr-4">
+              <div className="flex items-center">
                 <img
                   src="/logos/deutsche-logo.png"
                   alt="Deutsche Bank Logo"
-                  className="h-[75px] object-contain"
+                  className="h-[68px] object-contain mix-blend-multiply -my-1.5"
                 />
               </div>
             </div>
 
+            {/* FROM / TO Sub-header with clean spacing */}
+            <div className="font-mono text-[11px] font-bold whitespace-pre leading-snug mb-3">
+              {`FROM:      ${senderDisplay}      ${dates.dateStr}\nTO:        ${receiverSwift}      ${dates.timeStr}`}
+            </div>
+
             {/* Page 1 SWIFT Text */}
-            <pre className="whitespace-pre select-text" style={preStyle}>
+            <pre className="whitespace-pre-wrap break-words max-w-full overflow-hidden select-text" style={preStyle}>
               {page1Text}
             </pre>
 
             {/* Footer with Signatures & Stamp */}
-            <div className="mt-4 w-full relative opacity-90 text-black font-sans shrink-0">
+            <div className="mt-2 w-full relative opacity-90 text-black font-sans shrink-0">
                <div className="w-full flex justify-between px-8 text-[11px] mb-0 font-bold">
                   <div className="flex flex-col">
                      <div className="uppercase">AUTHORIZED OFFICER</div>
@@ -363,7 +437,7 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
                      <div className="uppercase">CHIEF EXECUTIVE OFFICER</div>
                   </div>
                </div>
-               <div className="relative w-full -mt-4 h-[150px] flex items-center justify-between px-4">
+               <div className="relative w-full -mt-4 h-[135px] flex items-center justify-between px-4">
                   <div className="w-[33%] flex justify-start pl-4">
                      <img src="/images/1.png" alt="Signature 1" className="w-[90%] h-auto object-contain mix-blend-multiply" />
                   </div>
@@ -380,48 +454,46 @@ DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
         </div>
 
         {/* PAGE 2 */}
-        <div className={`swift-page print-page relative flex flex-col bg-white ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page2">
-          <div className="w-[620px] mx-auto flex flex-col">
+        <div className={`swift-page print-page relative overflow-hidden flex flex-col bg-[#f1f7fd] ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page2">
+          <DeutschePOFBackground />
+          <div className="w-[620px] mx-auto flex flex-col relative">
 
-            {/* Header: Barcode (Left), Logo (Right) */}
-            <div className="flex justify-between items-start mb-6 w-full pt-4">
-              <div className="flex flex-col items-start">
-                <div className="inline-flex flex-col items-center -ml-2">
-                  <img
-                    src="/logos/deutsche-barcode.png"
-                    alt="Barcode"
-                    className="h-[40px] object-contain mix-blend-multiply"
-                  />
-                  <div className="font-mono text-[12px] tracking-[0.2em] text-gray-900 mt-1">
-                    {senderRef}
-                  </div>
+            {/* Header: Barcode (Left) & Logo (Right) — Aligned Level & Higher Up */}
+            <div className="flex justify-between items-center w-full mb-7">
+              <div className="inline-flex flex-col items-center">
+                <img
+                  src="/logos/deutsche-barcode.png"
+                  alt="Barcode"
+                  className="h-[38px] object-contain mix-blend-multiply"
+                />
+                <div className="font-mono text-[11.5px] tracking-[0.18em] text-gray-900 mt-1 leading-none">
+                  {senderRef}
                 </div>
               </div>
 
-              <div className="flex items-center mt-2 pr-4">
+              <div className="flex items-center">
                 <img
                   src="/logos/deutsche-logo.png"
                   alt="Deutsche Bank Logo"
-                  className="h-[75px] object-contain"
+                  className="h-[68px] object-contain mix-blend-multiply -my-1.5"
                 />
               </div>
             </div>
 
             {/* Page 2 Interventions Text */}
-            <pre className="whitespace-pre select-text" style={preStyle}>
+            <pre className="whitespace-pre-wrap break-words max-w-full overflow-hidden select-text" style={preStyle}>
               {page2Text}
             </pre>
 
             {/* 2D QR Code on Bottom Left */}
             <div className="mt-4 pl-4 shrink-0">
-              <a href={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl} target="_blank" rel="noopener noreferrer">
+              <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
                 <QRCode
-                  value={data.slug ? `${baseUrl}/doc/${data.slug}` : baseUrl}
+                  value={qrTargetUrl || "https://db.com"}
                   size={85}
                   level="H"
                   fgColor="#000000"
-                  bgColor="#FFFFFF"
-                  className="mix-blend-multiply"
+                  bgColor="transparent"
                 />
               </a>
             </div>
