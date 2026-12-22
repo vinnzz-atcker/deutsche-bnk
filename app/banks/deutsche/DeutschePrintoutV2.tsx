@@ -153,8 +153,8 @@ const DeutschePrintoutV2 = ({ data, onBack, isPublic = false }: { data: any, onB
   const preStyle = {
     fontFamily: "'Courier Prime', 'Courier New', Courier, monospace",
     fontWeight: "bold", // PDF shows very bold and dark Courier text
-    fontSize: "9.5px",
-    lineHeight: "9.8px",
+    fontSize: "10.8px",
+    lineHeight: "11.5px",
     color: "#000000",
     letterSpacing: "0px",
     width: "100%",
@@ -393,7 +393,7 @@ TRANSMISSION RESULT           : NetworkACK / AUTHENTICATED / PKI VERIFIED`;
         {/* PAGE 1 */}
         <div className={`swift-page print-page relative overflow-hidden flex flex-col bg-[#f1f7fd] ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page1">
           <DeutschePOFBackground />
-          <div className="w-[620px] mx-auto flex flex-col relative">
+          <div className="w-[680px] mx-auto flex flex-col relative">
 
             {/* Header: Barcode (Left) & Logo (Right) — Aligned Level & Higher Up */}
             <div className="flex justify-between items-center w-full mb-4">
@@ -442,7 +442,7 @@ TRANSMISSION RESULT           : NetworkACK / AUTHENTICATED / PKI VERIFIED`;
         {/* PAGE 2 */}
         <div className={`swift-page print-page relative overflow-hidden flex flex-col bg-[#f1f7fd] ${isPublic ? 'shadow-2xl' : ''}`} id="deutsche-printout-page2">
           <DeutschePOFBackground />
-          <div className="w-[620px] mx-auto flex flex-col relative">
+          <div className="w-[680px] mx-auto flex flex-col relative">
 
             {/* Header: Barcode (Left) & Logo (Right) — Aligned Level & Higher Up */}
             <div className="flex justify-between items-center w-full mb-7">
