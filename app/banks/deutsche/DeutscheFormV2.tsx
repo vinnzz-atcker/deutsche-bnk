@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import StructuredAddressFields from "../../components/StructuredAddressFields";
+import { generateUETR } from "../../utils/iso20022";
 
 const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
   const [formData, setFormData] = useState({
@@ -11,6 +13,12 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
       accountName: initialData.institution?.accountName || "DEUTSCHE TRADING GMBH",
       bankName: initialData.institution?.bankName || "DEUTSCHE BANK AG",
       address: initialData.institution?.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY",
+      streetName: initialData.institution?.streetName || "Taunusanlage",
+      buildingNumber: initialData.institution?.buildingNumber || "12",
+      postCode: initialData.institution?.postCode || "60325",
+      townName: initialData.institution?.townName || "Frankfurt am Main",
+      countrySubDivision: initialData.institution?.countrySubDivision || "Hessen",
+      country: initialData.institution?.country || "Germany (DE)",
     },
     transaction: {
       messageReference: initialData.transaction?.messageReference || "20230413DEUTDEFF992520230413",
@@ -18,8 +26,9 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
       messageOutputReference: initialData.transaction?.messageOutputReference || "500700100951392000BNINIDJAXXX5809325104131N",
       senderReference: initialData.transaction?.senderReference || "DEUTDEFF992541320116 ",
       transactionCode: initialData.transaction?.transactionCode || "DEUTDEFF992541320116",
+      uetr: initialData.transaction?.uetr || generateUETR(),
       bankOperationCode: initialData.transaction?.bankOperationCode || "CRED",
-      valueDate: initialData.transaction?.valueDate || "2024-10-25",
+      valueDate: initialData.transaction?.valueDate || "2026-12-22",
       topHeaderDate: initialData.transaction?.topHeaderDate || "",
       settlementDate: initialData.transaction?.settlementDate || "",
       transactionTime: initialData.transaction?.transactionTime || "19:17:41",
@@ -27,7 +36,7 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
       amount: initialData.transaction?.amount || "250000",
       instructedAmount: initialData.transaction?.instructedAmount || "250000",
       remittanceInfo: initialData.transaction?.remittanceInfo || "INVOICE SETTLEMENT",
-      charges: initialData.transaction?.charges || "OUR",
+      charges: initialData.transaction?.charges || "DEBT",
     },
     beneficiary: {
       swiftCode: initialData.beneficiary?.swiftCode || "BNINIDJAXXX",
@@ -37,11 +46,17 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
       npwp: initialData.beneficiary?.npwp ?? "82.451.903.7-404.000",
       bankName: initialData.beneficiary?.bankName || "PT BANK NEGARA INDONESIA TBK",
       address: initialData.beneficiary?.address || "KCU KEDIRI, JL. BRAWIJAYA NO. 17, JAWA TIMUR",
+      streetName: initialData.beneficiary?.streetName || "Jl. Brawijaya",
+      buildingNumber: initialData.beneficiary?.buildingNumber || "17",
+      postCode: initialData.beneficiary?.postCode || "64121",
+      townName: initialData.beneficiary?.townName || "Kediri",
+      countrySubDivision: initialData.beneficiary?.countrySubDivision || "Jawa Timur",
+      country: initialData.beneficiary?.country || "Indonesia (ID)",
     },
     sender: {
       bankName: initialData.sender?.bankName || "DEUTSCHE BANK",
       senderServer: initialData.sender?.senderServer || "DEUTDEFF9925",
-      instrument: initialData.sender?.instrument || "MT103",
+      instrument: initialData.sender?.instrument || "pacs.008",
     },
   });
 
@@ -89,7 +104,7 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
         </div>
         <div>
           <h2 className="text-base font-bold text-white tracking-widest uppercase">DEUTSCHE NODE</h2>
-          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">MT103 Transaction Parameters Configurator</p>
+          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008 Transaction Parameters Configurator</p>
         </div>
       </div>
 
@@ -148,7 +163,7 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Address (Summary / Fallback)</label>
             <input
               type="text"
               className={inputClass}
@@ -156,6 +171,13 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
               onChange={(e) => handleChange("institution", "address", e.target.value)}
             />
           </div>
+          <StructuredAddressFields
+            title="Sender Structured Address (pacs.008 / Dbtr PstlAdr)"
+            data={formData.institution}
+            onChange={(field, val) => handleChange("institution", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
         </div>
       </div>
 
@@ -225,7 +247,7 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Address (Summary / Fallback)</label>
             <input
               type="text"
               className={inputClass}
@@ -233,6 +255,13 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
               onChange={(e) => handleChange("beneficiary", "address", e.target.value)}
             />
           </div>
+          <StructuredAddressFields
+            title="Beneficiary Structured Address (pacs.008 / Cdtr PstlAdr)"
+            data={formData.beneficiary}
+            onChange={(field, val) => handleChange("beneficiary", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
         </div>
       </div>
 
@@ -280,12 +309,21 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
-            <label className={labelClass}>Transaction Code</label>
+            <label className={labelClass}>Transaction Code (EndToEndId)</label>
             <input
               type="text"
               className={inputClass}
               value={formData.transaction.transactionCode}
               onChange={(e) => handleChange("transaction", "transactionCode", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>UETR (UUID v4 - pacs.008)</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.transaction.uetr}
+              onChange={(e) => handleChange("transaction", "uetr", e.target.value)}
             />
           </div>
                     <div>
@@ -337,15 +375,15 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
-            <label className={labelClass}>Charges</label>
+            <label className={labelClass}>Charge Bearer (ChrgBr)</label>
             <select
               className={selectClass}
               value={formData.transaction.charges}
               onChange={(e) => handleChange("transaction", "charges", e.target.value)}
             >
-              <option value="OUR">OUR - Sender pays all</option>
-              <option value="BEN">BEN - Beneficiary pays all</option>
-              <option value="SHA">SHA - Shared charges</option>
+              <option value="DEBT">DEBT (OUR - Sender pays all)</option>
+              <option value="SHAR">SHAR (SHA - Shared charges)</option>
+              <option value="CRED">CRED (BEN - Beneficiary pays all)</option>
             </select>
           </div>
         </div>
@@ -356,7 +394,7 @@ const DeutscheFormV2 = ({ onSubmit, initialData = {} as any }: any) => {
         type="submit"
         className="w-full py-4 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-550 hover:to-purple-550 text-white rounded-2xl font-bold text-sm tracking-widest shadow-xl shadow-cyan-500/10 hover:shadow-cyan-500/25 transition-all duration-300 transform active:scale-[0.98] uppercase"
       >
-        ⚡ BROADCAST TRANSACTION NODE & GENERATE MT103
+        ⚡ BROADCAST TRANSACTION NODE &amp; GENERATE PACS.008
       </button>
     </form>
   );

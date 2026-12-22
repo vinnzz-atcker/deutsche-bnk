@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import StructuredAddressFields from "../../components/StructuredAddressFields";
+import { generateUETR } from "../../utils/iso20022";
 
 const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
   const [showTechnical, setShowTechnical] = useState(false);
@@ -11,18 +13,25 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
       accountName: initialData.institution?.accountName || "XA FINANCIAL LTD",
       bankName: initialData.institution?.bankName || "HSBC UK BANK PLC",
       address: initialData.institution?.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK",
+      streetName: initialData.institution?.streetName || "Market Square",
+      buildingNumber: initialData.institution?.buildingNumber || "8",
+      postCode: initialData.institution?.postCode || "HP 20 1TW",
+      townName: initialData.institution?.townName || "Aylesbury",
+      countrySubDivision: initialData.institution?.countrySubDivision || "",
+      country: initialData.institution?.country || "United Kingdom (GB)",
     },
     transaction: {
       senderReference: initialData.transaction?.senderReference || "HSBC587069248914",
       transactionCode: initialData.transaction?.transactionCode || "HBUKGB4B248914",
+      uetr: initialData.transaction?.uetr || generateUETR(),
       bankOperationCode: initialData.transaction?.bankOperationCode || "CRED",
-      valueDate: initialData.transaction?.valueDate || "2024-10-25",
+      valueDate: initialData.transaction?.valueDate || "2026-12-22",
       transactionTime: initialData.transaction?.transactionTime || "15:30:30",
       currency: initialData.transaction?.currency || "EUR",
       amount: initialData.transaction?.amount || "3500000",
       instructedAmount: initialData.transaction?.instructedAmount || "3500000",
       remittanceInfo: initialData.transaction?.remittanceInfo || "INVESTMENT",
-      charges: initialData.transaction?.charges || "OUR",
+      charges: initialData.transaction?.charges || "DEBT",
     },
     receiverBank: {
       bankName: initialData.receiverBank?.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)",
@@ -35,6 +44,12 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
       accountName: initialData.beneficiary?.accountName || "PT ALDO PUTRA MANDIRI BANDUNG",
       bankName: initialData.beneficiary?.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)",
       address: initialData.beneficiary?.address || "BNI BUILDING, JALAN ASIA AFRIKA, BANDUNG, INDONESIA",
+      streetName: initialData.beneficiary?.streetName || "Jalan Asia Afrika",
+      buildingNumber: initialData.beneficiary?.buildingNumber || "1",
+      postCode: initialData.beneficiary?.postCode || "40111",
+      townName: initialData.beneficiary?.townName || "Bandung",
+      countrySubDivision: initialData.beneficiary?.countrySubDivision || "Jawa Barat",
+      country: initialData.beneficiary?.country || "Indonesia (ID)",
     },
     technical: {
       srcRte: initialData.technical?.srcRte || "HBUKGB4BXXX",
@@ -149,7 +164,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Address (Summary / Fallback)</label>
             <input
               type="text"
               className={inputClass}
@@ -158,6 +173,13 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
               placeholder="e.g., AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK"
             />
           </div>
+          <StructuredAddressFields
+            title="Sender Structured Address (pacs.008 / Dbtr PstlAdr)"
+            data={formData.institution}
+            onChange={(field, val) => handleChange("institution", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
         </div>
       </div>
 
@@ -255,7 +277,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Address (Summary / Fallback)</label>
             <input
               type="text"
               className={inputClass}
@@ -264,6 +286,13 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
               placeholder="e.g., BNI BUILDING, JALAN ASIA AFRIKA, BANDUNG, INDONESIA"
             />
           </div>
+          <StructuredAddressFields
+            title="Beneficiary Structured Address (pacs.008 / Cdtr PstlAdr)"
+            data={formData.beneficiary}
+            onChange={(field, val) => handleChange("beneficiary", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
         </div>
       </div>
 
@@ -285,13 +314,22 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
-            <label className={labelClass}>Transaction Code (F21)</label>
+            <label className={labelClass}>Transaction Code (EndToEndId)</label>
             <input
               type="text"
               className={inputClass}
               value={formData.transaction.transactionCode}
               onChange={(e) => handleChange("transaction", "transactionCode", e.target.value)}
               placeholder="e.g., HBUKGB4B248914"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>UETR (UUID v4 - pacs.008)</label>
+            <input
+              type="text"
+              className={inputClass}
+              value={formData.transaction.uetr}
+              onChange={(e) => handleChange("transaction", "uetr", e.target.value)}
             />
           </div>
           <div>
@@ -364,15 +402,15 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
-            <label className={labelClass}>Details of Charges (F71A)</label>
+            <label className={labelClass}>Charge Bearer (ChrgBr)</label>
             <select
               className={selectClass}
               value={formData.transaction.charges}
               onChange={(e) => handleChange("transaction", "charges", e.target.value)}
             >
-              <option value="OUR">OUR - Sender pays all</option>
-              <option value="BEN">BEN - Beneficiary pays all</option>
-              <option value="SHA">SHA - Shared charges</option>
+              <option value="DEBT">DEBT (OUR - Sender pays all)</option>
+              <option value="SHAR">SHAR (SHA - Shared charges)</option>
+              <option value="CRED">CRED (BEN - Beneficiary pays all)</option>
             </select>
           </div>
           <div className="md:col-span-2">
@@ -502,7 +540,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         type="submit"
         className="w-full py-4 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-550 hover:to-purple-550 text-white rounded-2xl font-bold text-sm tracking-widest shadow-xl shadow-cyan-500/10 hover:shadow-cyan-500/25 transition-all duration-300 transform active:scale-[0.98] uppercase"
       >
-        ⚡ BROADCAST TRANSACTION NODE & GENERATE MT103
+        ⚡ BROADCAST TRANSACTION NODE &amp; GENERATE PACS.008
       </button>
     </form>
   );

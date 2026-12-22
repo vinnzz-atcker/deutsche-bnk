@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import DeutschePrintoutV3 from "./DeutschePrintoutV3";
+import StructuredAddressFields from "../../components/StructuredAddressFields";
+import { generateUETR } from "../../utils/iso20022";
 
 const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
   const [formData, setFormData] = useState({
@@ -13,16 +15,23 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
       accountName: initialData.institution?.accountName || "KELLCOR INVESTMENT GMBH",
       bankName: initialData.institution?.bankName || "DEUTSCHE BANK AG",
       address: initialData.institution?.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY",
+      streetName: initialData.institution?.streetName || "Taunusanlage",
+      buildingNumber: initialData.institution?.buildingNumber || "12",
+      postCode: initialData.institution?.postCode || "60325",
+      townName: initialData.institution?.townName || "Frankfurt am Main",
+      countrySubDivision: initialData.institution?.countrySubDivision || "Hessen",
+      country: initialData.institution?.country || "Germany (DE)",
       signatory: initialData.institution?.signatory || "MR. OBUCHOWICZ RYSZARD ANDRZEJ",
     },
     transaction: {
       messageReference: initialData.transaction?.messageReference || "20230413DEUTDEFF992520230413",
       senderReference: initialData.transaction?.senderReference || "DEUTDEFF25300611495414461835",
       transactionCode: initialData.transaction?.transactionCode || "DEUT690754321567098723456",
+      uetr: initialData.transaction?.uetr || generateUETR(),
       bankOperationCode: initialData.transaction?.bankOperationCode || "CASH",
-      instructionType: initialData.transaction?.instructionType || "MT 103 - Internal Receipt Instruction",
-      instructionSubType: initialData.transaction?.instructionSubType || "CASH WIRE TRANSFER",
-      valueDate: initialData.transaction?.valueDate || "2025-06-30",
+      instructionType: initialData.transaction?.instructionType || "pacs.008 - FIToFICustomerCreditTransfer",
+      instructionSubType: initialData.transaction?.instructionSubType || "ISO 20022 CBPR+ CASH WIRE TRANSFER",
+      valueDate: initialData.transaction?.valueDate || "2026-12-22",
       agreementDate: initialData.transaction?.agreementDate || "MAY 19, 2025",
       topHeaderDate: initialData.transaction?.topHeaderDate || "",
       settlementDate: initialData.transaction?.settlementDate || "",
@@ -32,7 +41,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
       amount: initialData.transaction?.amount || "1500000001456.00",
       instructedAmount: initialData.transaction?.instructedAmount || "1500000001456.00",
       remittanceInfo: initialData.transaction?.remittanceInfo || "INVOICE SETTLEMENT",
-      charges: initialData.transaction?.charges || "OUR",
+      charges: initialData.transaction?.charges || "DEBT",
       senderCharges: initialData.transaction?.senderCharges || "940.00",
       swiftFee: initialData.transaction?.swiftFee || "926.62",
       previousBalance: initialData.transaction?.previousBalance || "8963003851000.00",
@@ -50,6 +59,12 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
       npwp: initialData.beneficiary?.npwp ?? "82.451.903.7-404.000",
       bankName: initialData.beneficiary?.bankName || "PT BANK RAKYAT INDONESIA (PERSERO) TBK.",
       address: initialData.beneficiary?.address || "JL. RAYA SEMPLAK NO.36, RT.02/RW.01 SEMPLAK, KEC. BOGOR BAR. KOTA BOGOR, JAWA BARAT INDONESIA 16114",
+      streetName: initialData.beneficiary?.streetName || "Jl. Raya Semplak",
+      buildingNumber: initialData.beneficiary?.buildingNumber || "36",
+      postCode: initialData.beneficiary?.postCode || "16114",
+      townName: initialData.beneficiary?.townName || "Bogor",
+      countrySubDivision: initialData.beneficiary?.countrySubDivision || "Jawa Barat",
+      country: initialData.beneficiary?.country || "Indonesia (ID)",
       bankAddress: initialData.beneficiary?.bankAddress || "BANK BRI UNIT SEMPLAK JL. RAYA SEMPLAK NO.36, RT.02/RW.01 SEMPLAK, KEC. BOGOR BAR. KOTA BOGOR, JAWA BARAT INDONESIA 16114",
     },
     meta: {
@@ -102,7 +117,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
           </div>
           <div>
             <h2 className="text-base font-bold text-white tracking-widest uppercase">DEUTSCHE NODE V3 (EXTENDED)</h2>
-          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">MT103 Transaction Parameters Configurator (5 Pages)</p>
+          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008 &amp; pacs.009 Parameters Configurator</p>
         </div>
       </div>
 
@@ -140,9 +155,16 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.institution.signatory} onChange={(e) => handleChange("institution", "signatory", e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>Address (Summary / Fallback)</label>
             <input type="text" className={inputClass} value={formData.institution.address} onChange={(e) => handleChange("institution", "address", e.target.value)} />
           </div>
+          <StructuredAddressFields
+            title="Sender Structured Address (pacs.008 / Dbtr PstlAdr)"
+            data={formData.institution}
+            onChange={(field, val) => handleChange("institution", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
         </div>
       </div>
 
@@ -172,9 +194,16 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.beneficiary.bankName} onChange={(e) => handleChange("beneficiary", "bankName", e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Beneficiary Address</label>
+            <label className={labelClass}>Beneficiary Address (Summary / Fallback)</label>
             <textarea className={textareaClass} value={formData.beneficiary.address} onChange={(e) => handleChange("beneficiary", "address", e.target.value)} />
           </div>
+          <StructuredAddressFields
+            title="Beneficiary Structured Address (pacs.008 / Cdtr PstlAdr)"
+            data={formData.beneficiary}
+            onChange={(field, val) => handleChange("beneficiary", field, val)}
+            inputClass={inputClass}
+            labelClass={labelClass}
+          />
           <div className="md:col-span-2">
             <label className={labelClass}>Beneficiary Bank Address</label>
             <textarea className={textareaClass} value={formData.beneficiary.bankAddress} onChange={(e) => handleChange("beneficiary", "bankAddress", e.target.value)} />
@@ -196,8 +225,12 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.transaction.senderReference} onChange={(e) => handleChange("transaction", "senderReference", e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Transaction Code</label>
+            <label className={labelClass}>Transaction Code (EndToEndId)</label>
             <input type="text" className={inputClass} value={formData.transaction.transactionCode} onChange={(e) => handleChange("transaction", "transactionCode", e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>UETR (UUID v4 - pacs.008)</label>
+            <input type="text" className={inputClass} value={formData.transaction.uetr} onChange={(e) => handleChange("transaction", "uetr", e.target.value)} />
           </div>
                     <div>
             <label className={labelClass}>Top Header Date Override (V2)</label>

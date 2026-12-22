@@ -4,6 +4,13 @@ import React, { useEffect, useState } from "react";
 import Head from "next/head";
 import QRCode from "react-qr-code";
 import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
+import {
+  buildPacs008Xml,
+  buildPacs009Xml,
+  formatSingleLineAddress,
+  generateUETR,
+  mapChargeBearer,
+} from "@/app/utils/iso20022";
 
 const formatNumber = (numStr: any) => {
    if (!numStr) return "";
@@ -81,109 +88,80 @@ const DeutschePrintoutV3 = ({ data, onBack, isPublic = false }: { data: any, onB
 
    const generateMT103Text = (isPage2 = false) => {
       const senderDisplay = institution.senderName || institution.swiftCode;
-      const npwpLine = beneficiary.npwp ? `\n/ NPWP: ${beneficiary.npwp}` : "";
+      const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+      const chrgBr = mapChargeBearer(transaction.charges);
+      const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
+      const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
+      const xml = buildPacs008Xml({
+         instrId: transaction.senderReference || "DEUTDEFF",
+         endToEndId: transaction.transactionCode || transaction.senderReference || "E2E",
+         uetr: uetrVal,
+         currency: transaction.currency || "EUR",
+         amount: String(transaction.amount || "0.00"),
+         settlementDate: isoDateVal,
+         charges: chrgBr,
+         debtorName: institution.accountName || "",
+         debtorAccount: `${institution.accountCode || ""}${institution.accountNumber || ""}`,
+         debtorAddress: institution,
+         debtorAgentBic: institution.swiftCode || "DEUTDEFFXXX",
+         creditorAgentBic: beneficiary.swiftCode || "BRINIDJA",
+         creditorName: beneficiary.accountName || "",
+         creditorAccount: receiverAccNo || "",
+         creditorAddress: beneficiary,
+         creditorNpwp: beneficiary.npwp,
+         remittanceInfo: transaction.remittanceInfo || "INVOICE SETTLEMENT",
+      });
       return `${topHeaderDate} ${postTime}
-INTERNATIONAL SWIFT I/103.202 ACKS-${acksDateStr}-1 CUSTOMER'S COPY ${institution.address}
--------------------------------INSTANT TYPE, AND TRANSMISSION---------------------------------------
+INTERNATIONAL SWIFT ISO 20022 CBPR+ (pacs.008.001.08) CUSTOMER'S COPY ${institution.address}
+-------------------------------INSTANCE TYPE AND TRANSMISSION---------------------------------------
 / User: ${meta?.user}
 / Document History: ${meta?.documentHistory}
 / Post Date: ${postDateFormatted} ${postTime}
-/ Message Type/Type: MT103 CASH WIRE TRANSFER VIA COMMON ACCOUNT
+/ Message Type: pacs.008.001.08 (FIToFICustomerCreditTransfer)
+/ UETR: ${uetrVal} | ChrgBr: ${chrgBr}
 / Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
-/ SENDER: ${senderDisplay}
-/ BANK NAME: ${institution.bankName}
-/ BANK ADDRESS: ${institution.address}
-/ BANK ACCOUNT NAME: ${institution.accountName}
-/ BANK ACCOUNT NO: ${institution.accountNumber}
-/ RECEIVER: ${beneficiary.swiftCode}
-/ BANK NAME: ${beneficiary.bankName}
-/ BANK ADDRESS: ${beneficiary.bankAddress || beneficiary.address}
-/ ACCOUNT NAME: ${beneficiary.accountName}${npwpLine}
-/ ACCOUNT/SORT NUMBER: ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-/ Session Number: ${transaction.sessionNumber || "3476"}
-/ Message Number: ${transaction.messageNumber || "987654"}
-:20: Sender's Reference
-/ ${transaction.senderReference}
-:21: Transaction Code
-/ ${transaction.transactionCode}
-:23B: Bank Operation Code
-/ ${transaction.bankOperationCode || "CASH"}
-:32A: Value Date/ Currency/Interbank Settled Amount
-/ ${swiftDateStr}
-/ ${transaction.currency}
-/ ${formatNumber(transaction.amount)}
-:33B: Currency/Instructed Amount
-/ ${transaction.currency}
-/ ${formatNumber(transaction.amount)}
-:50F: Ordering Customer-Name & Address
-0/ ${institution.accountNumber}
-1/ ${institution.accountName}
-2/ ${institution.address?.split(',')[0] || ''}
-3/ ${institution.country || 'GERMANY'}
-4/ ${institution.swiftCode}
-:57A: Account with Institution
-/ ${beneficiary.swiftCode}
-/ ${beneficiary.bankName}
-/ ${beneficiary.bankAddress || beneficiary.address}
-:59: Beneficiary Customer
-/ ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-/ ${beneficiary.accountName}${npwpLine}
-:70: Remittance Information
-${transaction.remittanceInfo ? transaction.remittanceInfo.split('\n').map((line: string) => `/ ${line}`).join('\n') : "/ KELL-IN/UEF/MT103/202/1,9B/05-2025"}
-:71A: Details of Transaction
-/ AGREEMENT NUMBER: ${transaction.remittanceInfo ? transaction.remittanceInfo.split('\n')[0].replace('AGREEMENT NUMBER:', '').trim() : "KELL-IN/UEF/MT103/202/1,9B/05-2025"}
-/ AGREEMENT DATE: ${transaction.agreementDate || "MAY 19, 2025"}
-:71F: Sender's Charges
-/ ${transaction.currency}
-/ ${formatNumber(transaction.senderCharges || 798.00)}
--------------------------------------------------------------------------------------`;
+/ SENDER (DbtrAgt): ${senderDisplay} | ${institution.bankName}
+/ RECEIVER (CdtrAgt): ${beneficiary.swiftCode} | ${beneficiary.bankName}
+/ Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
+---------------------------------ISO 20022 PACS.008 PAYLOAD-----------------------------------------
+${xml}
+----------------------------------------------------------------------------------------------------`;
    };
 
    const generateMT202Text = () => {
       const senderDisplay = institution.senderName || institution.swiftCode;
-      const npwpLine = beneficiary.npwp ? `\n/ NPWP: ${beneficiary.npwp}` : "";
+      const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+      const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
+      const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
+      const xml = buildPacs009Xml({
+         instrId: transaction.senderReference || "DEUTDEFF",
+         endToEndId: transaction.transactionCode || transaction.senderReference || "E2E",
+         uetr: uetrVal,
+         currency: transaction.currency || "EUR",
+         amount: String(transaction.amount || "0.00"),
+         settlementDate: isoDateVal,
+         charges: mapChargeBearer(transaction.charges),
+         debtorName: institution.bankName || "DEUTSCHE BANK AG",
+         debtorAccount: `${institution.accountCode || ""}${institution.accountNumber || ""}`,
+         debtorAddress: institution,
+         debtorAgentBic: institution.swiftCode || "DEUTDEFFXXX",
+         creditorAgentBic: beneficiary.swiftCode || "BRINIDJA",
+         creditorName: beneficiary.bankName || "",
+         creditorAccount: receiverAccNo || "",
+         creditorAddress: beneficiary,
+         remittanceInfo: transaction.remittanceInfo || "INVOICE SETTLEMENT",
+      });
       return `-------------------------------------------------------------------------------------
-ANSWER BACK PAGE CONFIRMATION SYSTEM
+ANSWER BACK PAGE CONFIRMATION SYSTEM (ISO 20022 pacs.009)
 / User: ${meta?.user}
 / Document History: ${meta?.documentHistory}
 / Post Date: ${postDateFormatted} ${postTime}
-/ Message Type/Type: MT-202
-/ Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
-/ SENDER: ${senderDisplay}
-/ BANK NAME: ${institution.bankName}
-/ BANK ADDRESS: ${institution.address}
-/ BANK ACCOUNT NAME: ${institution.accountName}
-/ BANK ACCOUNT NO: ${institution.accountNumber}
-/ RECEIVER: ${beneficiary.swiftCode}
-/ BANK NAME: ${beneficiary.bankName}
-/ BANK ADDRESS: ${beneficiary.bankAddress || beneficiary.address}
-/ ACCOUNT NAME: ${beneficiary.accountName}${npwpLine}
-/ ACCOUNT/SORT NUMBER: ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-/ Session Number: ${transaction.sessionNumber || "3476"}
-/ Message Number: ${transaction.messageNumber || "987654"}
--------------------------------------------------------------------------------------
-:20: Sender Reference Number
-/ ${transaction.senderReference}
-:21: Related Ref
-/ ${transaction.senderReference}
-:32A: Value Date, Currency Code, Amount
-/ ${swiftDateStr}
-/ ${transaction.currency}
-/ ${formatNumber(transaction.amount)}
-:58A: Beneficiary Institution-Bic
-/ ${beneficiary.swiftCode}
-/ ${beneficiary.bankName}
-/ ${beneficiary.bankAddress || beneficiary.address}
-:50F: Ordering Customer-Name & Address
-0/ ${institution.accountNumber}
-1/ ${institution.accountName}
-2/ ${institution.address}
-3/ ${institution.swiftCode}
-:59: Beneficiary Customer- Name & Address
-0/ ${beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber}
-1/ ${beneficiary.accountName}${npwpLine}
-2/ ${beneficiary.address}
-3/ ${beneficiary.swiftCode}
+/ Message Type: pacs.009.001.08 (FinancialInstitutionCreditTransfer)
+/ UETR: ${uetrVal}
+/ SENDER: ${senderDisplay} | RECEIVER: ${beneficiary.swiftCode}
+/ Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
+---------------------------------ISO 20022 PACS.009 PAYLOAD-----------------------------------------
+${xml}
 -------------------------------------------------------------------------------------`;
    };
 
@@ -226,7 +204,7 @@ AMOUNT                        : €${formatNumber(transaction.amount)}
 ORIGIN                        : ${institution.bankName}//${institution.address}
 DESTINATION                   : ${beneficiary.bankName}//${beneficiary.bankAddress || beneficiary.address}
 SIZE                          : OK
-DELIVERED END MESSAGE         : MT103 CASH WIRE TRANSFER VIA COMMON ACCOUNT
+DELIVERED END MESSAGE         : pacs.008.001.08 (FIToFICustomerCreditTransfer)
 MAC                           : AZ0006UZ415IT16
 CHK                           : CHK12479643218W019
 DATE                          : ${postDateFormatted}
@@ -823,7 +801,7 @@ TIME                          : ${postTime}`;
                               <td className="py-1 px-3 text-left text-[9px] leading-tight align-top space-y-0.5">
                                  <div className="font-bold text-gray-900">{beneficiary.accountName}</div>
                                  {beneficiary.npwp && <div>NPWP: <span className="font-mono font-semibold">{beneficiary.npwp}</span></div>}
-                                 <div>Address: {beneficiary.address}</div>
+                                 <div>Address: {formatSingleLineAddress(beneficiary) || beneficiary.address}</div>
                                  <div className="font-semibold text-gray-800">{beneficiary.bankName}</div>
                                  <div>Address: {beneficiary.bankAddress || beneficiary.address}</div>
                                  <div>SWIFT: <span className="font-mono font-semibold">{beneficiary.swiftCode}</span></div>

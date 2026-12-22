@@ -45,3 +45,13 @@ next-env.d.ts
 data/
 data/db.json
 .env.*
+
+# Guardrails & Ignore Alignment
+dist/
+.cache/
+*.log
+*.sql
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+*.tar.gz

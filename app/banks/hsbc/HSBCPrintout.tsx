@@ -3,6 +3,12 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
+import {
+  buildPacs008Xml,
+  formatSingleLineAddress,
+  generateUETR,
+  mapChargeBearer,
+} from "@/app/utils/iso20022";
 
 // Code-128 structured barcode element (optimized width & height for authentic SWIFT receipts)
 const Barcode = ({ value }) => {
@@ -141,8 +147,10 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
 
   const senderCode8 = (institution.swiftCode || "HBUKGB4B").substring(0, 8).toUpperCase();
   const receiverCode8 = (receiverBank.swiftCode || "BNINIDJA").substring(0, 8).toUpperCase();
-  const charges = (transaction.charges || "OUR").toUpperCase();
-  const chargesFormatted = charges === "OUR" ? "OURS" : charges === "BEN" ? "BENEFICIARY" : charges === "SHA" ? "SHARED" : charges;
+  const charges = mapChargeBearer(transaction.charges);
+  const chargesFormatted = charges;
+  const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+  const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
 
   const senderCode4 = senderCode8.substring(0, 4);
   const suffix6 = (transaction.senderReference || "HSBC587069248914").slice(-6);
@@ -173,12 +181,34 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
 
   // Header line 3: Date long (left-aligned) and Message type (right-aligned)
   const dateLongStrUpper = formattedDates.dateLongStr.toUpperCase();
-  const msgTypeStr = "++++++103++";
+  const msgTypeStr = "+++PACS.008+";
   const headerLine3 = dateLongStrUpper.padEnd(lineLength - msgTypeStr.length, " ") + msgTypeStr;
+
+  const senderAddrResolved = (formatSingleLineAddress(institution) || institution.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK").toUpperCase();
+  const beneficiaryAddrResolved = (formatSingleLineAddress(beneficiary) || beneficiary.address || "BNI BUILDING, JALAN ASIA AFRIKA, BANDUNG, INDONESIA").toUpperCase();
+
+  const pacs008Xml = buildPacs008Xml({
+    instrId: (transaction.senderReference || "HSBC587069248914").toUpperCase(),
+    endToEndId: (transaction.transactionCode || "HBUKGB4B248914").toUpperCase(),
+    uetr: uetrVal,
+    currency: currencyUpper,
+    amount: String(transaction.amount || "3500000"),
+    settlementDate: isoDateVal,
+    charges: charges,
+    debtorName: (institution.accountName || "XA FINANCIAL LTD").toUpperCase(),
+    debtorAccount: (institution.accountNumber || "GB32HBUK40086810148040").toUpperCase(),
+    debtorAddress: institution,
+    debtorAgentBic: senderCode8,
+    creditorAgentBic: (receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase(),
+    creditorName: (beneficiary.accountName || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase(),
+    creditorAccount: (beneficiary.accountNumber || "8980888829").toUpperCase(),
+    creditorAddress: beneficiary,
+    remittanceInfo: (transaction.remittanceInfo || "INVESTMENT").toUpperCase(),
+  });
 
   const senderLines = [
     (institution.bankName || "HSBC UK BANK PLC").toUpperCase(),
-    (institution.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK").toUpperCase(),
+    senderAddrResolved,
     senderCode8
   ];
   const receiverLines = [
@@ -190,24 +220,15 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
   const senderFormatted = "SENDER    : " + senderLines.join("\n            ");
   const receiverFormatted = "RECEIVER  : " + receiverLines.join("\n            ");
 
-  // Beneficiary formatted strictly under column 16 rules
-  const beneficiaryLines = [
-    `/${(beneficiary.accountNumber || "8460946829").toUpperCase()}`,
-    `/${(beneficiary.swiftCode     || "BNINIDJAXXX").toUpperCase()}`,
-    (beneficiary.accountName    || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase(),
-    (beneficiary.address        || "BNI BUILDING, JALAN ASIA AFRIKA, BANDUNG, INDONESIA").toUpperCase()
-  ];
-  const beneficiaryFormatted = "F59:            " + beneficiaryLines.join("\n                ");
-
-  // Create Page 1 RAW SWIFT Text
+  // Create Page 1 RAW ISO 20022 pacs.008 Text
   const page1Text = `${headerLine1}
 ${headerLine2}
 ${headerLine3}
-SINGLE CUSTOMER CASH TRANSFER
+SINGLE CUSTOMER CREDIT TRANSFER (ISO 20022 pacs.008.001.08)
 ${"-".repeat(lineLength)}
-NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT WIRE SYSTEM
-NETWORK DELIVERY STATUS   : NETWORK ACK
-
+NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT CBPR+ WIRE SYSTEM
+NETWORK DELIVERY STATUS   : NETWORK ACK (ISO 20022)
+UETR                      : ${uetrVal}
 PRIORITY/DELIVERY         : NORMAL/DELIVERY NOTIFICATION
 SRC RTE                   : ${(technical.srcRte || "HBUKGB4BXXX").toUpperCase()}
 DEST RTE                  : ${(technical.destRte || "BNINIDJAXXX").toUpperCase()}
@@ -217,39 +238,8 @@ MESSAGE OUTPUT REFERENCE  : ${(technical.msgOutputRef || "BNINIDJAXXX76102436987
 ${centerDashes("MESSAGE HEADER")}
 ${senderFormatted}
 ${receiverFormatted}
-${centerDashes("MESSAGE TEXT")}
-F20: SENDER'S REFERENCE
-     ${(transaction.senderReference || "HSBC587069248914").toUpperCase()}
-F21: TRANSACTION CODE
-     ${(transaction.transactionCode || "HBUKGB4B248914").toUpperCase()}
-F23B: BANK OPERATION CODE
-      ${(transaction.bankOperationCode || "CRED").toUpperCase()}
-F32A: VALUE DATE/ CUR / INTERBANK SETTLED AMOUNT
-      SAME DAY / ${currencyName.toUpperCase()}
-      ${ccySymbol}${amtFormatted}
-F33B: CURRENCY / INSTRUCTED AMOUNT
-      ${ccySymbol}${amtFormatted}
-F50A:           /${(institution.accountNumber || "GB32HBUK40086810148040").toUpperCase()}
-                ${(institution.accountName || "XA FINANCIAL LTD").toUpperCase()}
-                ${(institution.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK").toUpperCase()}
-F52A:           /${senderCode8}
-                ${(institution.bankName || "HSBC UK BANK PLC").toUpperCase()}
-                ${(institution.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK").toUpperCase()}
-F57A:           /${(receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase()}
-                ${(receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase()}
-                ${(receiverBank.address || "BNI BUILDING, FLOOR 7, JALAN JENDERAL SUDIRMAN 1, JAKARTA, INDONESIA").toUpperCase()}
-${beneficiaryFormatted}
-F70:            /REMITTANCE INFORMATION
-                ${(transaction.remittanceInfo || "INVESTMENT").toUpperCase()}
-F71A:           DETAILS OF CHARGES
-                ${chargesFormatted.toUpperCase()}
-F72:            /SENDER TO RECEIVER INFORMATION
-                PLEASE ADVICE THE BENEFICIARY OF THIS SWIFT.
-                THIS TRANSFER IS VALID UPON IDENTIFICATION, THE DAY OF RECEIPT.
-                THIS IRREVOCABLE CASH SWIFT/103 TRANSFER CAN BE RELIED UPON FOR FULL
-                CASH.FUNDS ARE CLEAN AND CLEAR, OF NON-CRIMINAL ORIGIN.
-F77B:           /REGULATORY REPORTING
-                #${amtFormatted}#
+${centerDashes("ISO 20022 PACS.008 PAYLOAD")}
+${pacs008Xml}
 ${centerDashes("MESSAGE TRAILER")}
 {CHK: ${(technical.chk || "HBUKGB4B2119809863").toUpperCase()}}
 PKI SIGNATURE: ${(technical.pkiSignature || "MAC-EQUIVALENT").toUpperCase()}`;
@@ -284,10 +274,12 @@ FTA/FTI CONFIRMATION STATEMENT PASS/FAIL STATUS
 TRACK CODE: ${trackCode}
 CATEGORY: NETWORK REPORT
 CREATION DATE/TIME: ${formattedDates.dateTimeStr}
-APPLICATION: SWIFT / 103
+APPLICATION: SWIFT CBPR+ / pacs.008.001.08
+UETR: ${uetrVal}
+CHARGE BEARER (ChrgBr): ${chargesFormatted}
 OPERATION: SYSTEM
 TEXT {1:F01 ${formattedDates.yearNum}${senderCode8} ${institution.accountNumber || "GB32HBUK40086810148040"}} {2:P103${receiverBank.swiftCode || "BNINIDJAXXX"} ${beneficiary.accountNumber || "8980888829"}}
-{2:{254:124}{141:}
+{2:{254:124}{141:}}
 -----------------------------------------------------------------------------------------------
 (+) END OF MESSAGE
 ${"*".repeat(lineLength)}

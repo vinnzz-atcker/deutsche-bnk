@@ -2,6 +2,12 @@
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
+import {
+  buildPacs008Xml,
+  formatSingleLineAddress,
+  generateUETR,
+  mapChargeBearer,
+} from "@/app/utils/iso20022";
 
 // Code-128 structured barcode element (optimized width & height for authentic SWIFT receipts)
 const Barcode = ({ value }) => {
@@ -206,18 +212,41 @@ const DeutschePrintoutV2 = ({ data, onBack, isPublic = false }: { data: any, onB
   const headerGap = " ".repeat(Math.max(2, 86 - headerLeft.length - headerRight.length));
 
   const senderBankName = (institution.bankName || "DEUTSCHE BANK AG").toUpperCase();
-  const senderAddress = (institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase();
+  const senderAddress = (formatSingleLineAddress(institution) || institution.address || "DEUTSCHE BANK A.G. TAUNUSANLAGE 12, FRANKFURT AM MAIN 60325 FRANKFURT GERMANY").toUpperCase();
   const senderAccName = (institution.accountName || "AVANTULO S.A.").toUpperCase();
   const senderAccNo = (institution.accountNumber || "DE60500700100361982244").toUpperCase();
 
   const receiverBankName = (beneficiary.bankName || "PTBANKRAKYATINDONESIA (PERSERO) TBK").toUpperCase();
-  const receiverAddress = (beneficiary.address || "BANKBRIUNITSEMPLAKJL.RAYA SEMPLAKNO.36,RT.02/RW.01").toUpperCase();
+  const receiverAddress = (formatSingleLineAddress(beneficiary) || beneficiary.address || "BANKBRIUNITSEMPLAKJL.RAYA SEMPLAKNO.36,RT.02/RW.01").toUpperCase();
   const receiverAccName = (beneficiary.accountName || "IMAN KUKUH PRIBADI").toUpperCase();
   const receiverAccNo = (beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber || "0811-01-021431-50-8").toUpperCase();
   const remittanceVal = (transaction.remittanceInfo || "INVESTMENT AGREEMENT NUMBER:DCL-PRC-01").toUpperCase();
+  const chrgBr = mapChargeBearer(charges);
+  const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+  const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
+
+  const pacs008Xml = buildPacs008Xml({
+    instrId: senderRef,
+    endToEndId: (transaction.transactionCode || senderRef).toUpperCase(),
+    uetr: uetrVal,
+    currency: currencyUpper,
+    amount: String(transaction.amount || "0.00"),
+    settlementDate: isoDateVal,
+    charges: chrgBr,
+    debtorName: senderAccName,
+    debtorAccount: senderAccNo,
+    debtorAddress: institution,
+    debtorAgentBic: senderSwift,
+    creditorAgentBic: receiverSwift,
+    creditorName: receiverAccName,
+    creditorAccount: receiverAccNo,
+    creditorAddress: beneficiary,
+    creditorNpwp: receiverNpwp,
+    remittanceInfo: remittanceVal,
+  });
 
   const narrativeMain = wrapParagraph(
-    `/// FOR AND ON BEHALF OF OUR CLIENT ${senderAccName}, WITH ACCOUNT NUMBER: ${senderAccNo}, WE ${senderBankName}, ${senderAddress} HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND PAID FOR INVESTMENTS PURPOSES SWIFT MT103TT CASH TRANSFER WITH UETR CODE IS FOR IMMEDIATE CASH-INSTANT SAME DAY VALUE AND NO MAIL OR SWIFT CONFIRMATION SHALL FOLLOW.`
+    `/// FOR AND ON BEHALF OF OUR CLIENT ${senderAccName}, WITH ACCOUNT NUMBER: ${senderAccNo}, WE ${senderBankName}, ${senderAddress} HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND PAID FOR INVESTMENTS PURPOSES ISO 20022 PACS.008 (FIToFICustomerCreditTransfer) WITH UETR ${uetrVal} IS FOR IMMEDIATE CASH-INSTANT SAME DAY VALUE AND NO MAIL OR SWIFT CONFIRMATION SHALL FOLLOW.`
   );
 
   const narrativeBehalf = wrapParagraph(`FOR AND ON BEHALF OF ${senderBankName}, ${senderAddress}.`);
@@ -225,59 +254,30 @@ const DeutschePrintoutV2 = ({ data, onBack, isPublic = false }: { data: any, onB
 
   const page1Text = `${headerLeft}${headerGap}${headerRight}
 ----------------------------INSTANCE TYPE AND TRANSMISSION----------------------------
-*** NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT (ACK)
-*** NETWORK DELIVERY STATUS   : NETWORK ACK
+*** NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT CBPR+ (ACK)
+*** NETWORK DELIVERY STATUS   : NETWORK ACK (ISO 20022)
 *** PRIORITY/DELIVERY         : NORMAL
 ${wrapField("*** MESSAGE INPUT REFERENCE   : ", (transaction.messageInputReference || transaction.messageReference || "20230413" + senderSwift + "20230413").toUpperCase())}
 ${wrapField("*** MESSAGE OUTPUT REFERENCE  : ", (transaction.messageOutputReference || `500700100951392000${receiverSwift}5809325104131N`).toUpperCase())}
---------------------------------SWIFT MESSAGE HEADER--------------------------------
-***SWIFT INPUT      : SWIFT MT103TT CASH TRANSFER
-FROM:
+--------------------------------SWIFT ISO 20022 HEADER--------------------------------
+***MESSAGE TYPE     : pacs.008.001.08 (FIToFICustomerCreditTransfer)
+***UETR             : ${uetrVal}
+FROM (Dbtr / DbtrAgt):
 ${wrapField("***SENDER           : ", senderDisplay)}
 ${wrapField("***BANK NAME        : ", senderBankName)}
 ${wrapField("***BANK ADDRESS     : ", senderAddress)}
 ${wrapField("***ACCOUNT NAME     : ", senderAccName)}
 ${wrapField("***ACCOUNT NUMBER   : ", senderAccNo)}
-***SWIFT CODE       : ${senderSwift}
-TO:
+***BICFI            : ${senderSwift}
+TO (Cdtr / CdtrAgt):
 ${wrapField("***BANK NAME        : ", receiverBankName)}
 ${wrapField("***BANK ADDRESS     : ", receiverAddress)}
-${wrapField("***ACCOUNT NAME     : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("***NPWP             : ", receiverNpwp) : ""}
+${wrapField("***ACCOUNT NAME     : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("***NPWP (TXID)      : ", receiverNpwp) : ""}
 ${wrapField("***ACCOUNT NUMBER   : ", receiverAccNo)}
-***SWIFT CODE       : ${receiverSwift}
------------------------------------MESSAGE TEXT-----------------------------------
-${wrapField("*** F20:      TRANSACTION REFERENCE CODE     : ", senderRef)}
-*** F23B:     BANK OPERATION CODE            : ${(transaction.bankOperationCode || "CRED").toUpperCase()}
-*** F32A:     CURRENCY/INSTRUCTED
-              DATE                           : ${dates.dateStr}
-              CURRENCY                       : ${currencyUpper}
-              AMOUNT                         : €${amtFormatted}
-*** F33B:     CURRENCY/ORIGINAL ORDERED AMOUNT
-              CURRENCY                       : ${currencyUpper}
-              AMOUNT                         : €${amtFormatted}
-*** F50K:     ORDERING CUSTOMER-NAME & ADDRESS
-${wrapField("              ACCOUNT NUMBER                 : ", senderAccNo)}
-${wrapField("              ACCOUNT NAME                   : ", senderAccName)}
-${wrapField("              ACCOUNT ADDRESS                : ", senderAddress)}
-*** F52A:     ORDERING INSTITUTION
-${wrapField("              SENDER                         : ", senderDisplay)}
-${wrapField("              BANK NAME                      : ", senderBankName)}
-${wrapField("              BANK ADDRESS                   : ", senderAddress)}
-*** F57A:     ACCOUNT WITH INSTITUTION
-              RECEIVER SWIFT                 : ${receiverSwift}
-${wrapField("              BANK RECEIVER                  : ", receiverBankName)}
-${wrapField("              BANK ADDRESS                   : ", receiverAddress)}
-*** F59       BENEFICIARY CUSTOMER
-${wrapField("              ACCOUNT NAME                   : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("              NPWP                           : ", receiverNpwp) : ""}
-${wrapField("              ACCOUNT NUMBER                 : ", receiverAccNo)}
-${wrapField("*** F70:      REMITTANCE INFORMATION         : ", remittanceVal)}
-*** F71A:     DETAILS OF CHARGES             : ${charges}
-*** F72:      SENDER TO RECEIVER INFORMATION : FOR INVESTMENT
-            /// PLEASE ADVISE THE BENEFICIARY OF THIS SWIFT THIS TRANSFER IS VALID FOR PAYMENT
-            /// UPON IDENTIFICATION, THE DAY OF RECEIPT. THIS IRREVOCABLE CASH BACKED SWIFT
-            /// SWIFT MT103TT CASH TRANSFER CAN BE RELIED UPON FOR FULL CASH.
-*** F77B:     REGULATORY REPORTING: €${amtFormatted}
-*** F79:      NARRATIVE
+***BICFI            : ${receiverSwift}
+--------------------------ISO 20022 PACS.008 PAYLOAD (XML)----------------------------
+${pacs008Xml}
+-----------------------------------NARRATIVE------------------------------------------
 ${narrativeMain}
 
 ${narrativeBehalf}
@@ -291,18 +291,18 @@ ${narrativeFooterAddr}`;
   const page2Text = `--------------------------------MESSAGE TRAILER--------------------------------
 HK:8983417752320
 PKI-SIGNATURE:3728030272
-TRACKING CODE:52E8F5B282
+UETR:${uetrVal}
 --------------------------------INTERVENTIONS----------------------------------
 CONFIRMED AND RECEIVED
-TRANSACTION STATUS: APPROVED
-SWIFT MESSAGE: SWIFT MT103TT CASH TRANSFER
+TRANSACTION STATUS: ACCP / ACSP (APPROVED - ISO 20022 CBPR+)
+SWIFT MESSAGE: pacs.008.001.08 (FIToFICustomerCreditTransfer)
 SWIFT COVERAGE: YES
 CATEGORY: NETWORK REPORT
 CREATION DATE & TIME: ${dates.dateStr} ${dates.timeStr}
-APPLICATION: SWIFT
+APPLICATION: SWIFT CBPR+
 OPERATION: SYSTEM
 RECEIVER: ${receiverSwift}
-TEXT:{1:F01${senderSwift}2893429278}{2:I103${receiverSwift}X}{3:119:STP}{4:${senderRef}}
+TEXT:{1:F01${senderSwift}2893429278}{2:I103${receiverSwift}X}{3:{121:${uetrVal}}}{4:${senderRef}}
 5:{MAC:00000000}{PDE:}{S:{SAC:}}{COP:P}
 
 ANSWERBACK AND ACKNOWLEDGMENT MESSAGE AUTOMATED FILE TRANSFER (AFT) GATEWAY RESPONSE VALIDATION
@@ -325,10 +325,11 @@ ANSWERBACK AND ACKNOWLEDGMENT MESSAGE AUTOMATED FILE TRANSFER (AFT) GATEWAY RESP
 0190 UNT, ---------------------------------------------------------------------- VALID
 
 {XMT DELIVERY REPORT}
-MESSAGE TYPE: SWIFT MT103TT CASH TRANSFER
+MESSAGE TYPE: pacs.008.001.08 (FIToFICustomerCreditTransfer)
 PRIORITY: URGENT
 RECEIVED: ${receiverSwift}
 TRANSACTION REFERENCE NUMBER: ${senderRef}
+CHARGE BEARER (ChrgBr): ${chrgBr}
 TRANSACTION STATUS: APPROVED
 AMOUNT TRANSFERRED: €${amtFormatted}
 DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
