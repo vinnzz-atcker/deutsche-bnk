@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
 import {
-  buildPacs008Xml,
+  describeChargeBearer,
+  detectAccountScheme,
+  formatPostalStructured,
   formatSingleLineAddress,
   generateUETR,
   mapChargeBearer,
@@ -222,147 +224,123 @@ const DeutschePrintoutV2 = ({ data, onBack, isPublic = false }: { data: any, onB
   const receiverAccNo = (beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber || "0811-01-021431-50-8").toUpperCase();
   const remittanceVal = (transaction.remittanceInfo || "INVESTMENT AGREEMENT NUMBER:DCL-PRC-01").toUpperCase();
   const chrgBr = mapChargeBearer(charges);
+  const chrgBrDesc = describeChargeBearer(charges);
   const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
   const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
+  const creDtTmVal = `${isoDateVal}T${dates.timeStr}Z`;
+  const endToEndVal = (transaction.transactionCode || senderRef).toUpperCase();
+  const instrAmtFormatted = formatNumber(transaction.instructedAmount || transaction.amount);
+  const opPriority = (transaction.bankOperationCode || "NORM").toUpperCase();
 
-  const pacs008Xml = buildPacs008Xml({
-    instrId: senderRef,
-    endToEndId: (transaction.transactionCode || senderRef).toUpperCase(),
-    uetr: uetrVal,
-    currency: currencyUpper,
-    amount: String(transaction.amount || "0.00"),
-    settlementDate: isoDateVal,
-    charges: chrgBr,
-    debtorName: senderAccName,
-    debtorAccount: senderAccNo,
-    debtorAddress: institution,
-    debtorAgentBic: senderSwift,
-    creditorAgentBic: receiverSwift,
-    creditorName: receiverAccName,
-    creditorAccount: receiverAccNo,
-    creditorAddress: beneficiary,
-    creditorNpwp: receiverNpwp,
-    remittanceInfo: remittanceVal,
-  });
+  const dbtrAcctLabel = detectAccountScheme(senderAccNo) === "IBAN" ? "Debtor Account (IBAN)" : "Debtor Account (Acct ID)";
+  const cdtrAcctLabel = detectAccountScheme(receiverAccNo) === "IBAN" ? "Creditor Account (IBAN)" : "Creditor Account (Acct ID)";
+  const dbtrPstl = formatPostalStructured(institution, "DE");
+  const cdtrPstl = formatPostalStructured(beneficiary, "ID");
+  const fmtLbl = (lbl: string) => lbl.padEnd(30, " ") + ": ";
+  const reqDn = `ou=xxx,o=${senderSwift.slice(0, 8).toLowerCase()},o=swift`;
+  const respDn = `ou=xxx,o=${receiverSwift.slice(0, 8).toLowerCase()},o=swift`;
 
   const narrativeMain = wrapParagraph(
-    `/// FOR AND ON BEHALF OF OUR CLIENT ${senderAccName}, WITH ACCOUNT NUMBER: ${senderAccNo}, WE ${senderBankName}, ${senderAddress} HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND PAID FOR INVESTMENTS PURPOSES ISO 20022 PACS.008 (FIToFICustomerCreditTransfer) WITH UETR ${uetrVal} IS FOR IMMEDIATE CASH-INSTANT SAME DAY VALUE AND NO MAIL OR SWIFT CONFIRMATION SHALL FOLLOW.`
+    `/// FOR AND ON BEHALF OF OUR CLIENT ${senderAccName}, WITH ACCOUNT NUMBER: ${senderAccNo}, WE ${senderBankName}, ${senderAddress} HEREBY CONFIRM WITH FULL BANKING RESPONSIBILITY THAT THE ABOVE FUNDS ARE GOOD, CLEAN, CLEAR AND TAXED FUNDS OF NON-CRIMINAL ORIGIN, FREE FROM ANY LIENS OR ENCUMBRANCES AND EXECUTED UNDER ISO 20022 PACS.008.001.08 (FIToFICustomerCreditTransfer) WITH UETR ${uetrVal} FOR IMMEDIATE SAME-DAY VALUE SETTLEMENT VIA SWIFT FINplus CBPR+.`
   );
-
-  const narrativeBehalf = wrapParagraph(`FOR AND ON BEHALF OF ${senderBankName}, ${senderAddress}.`);
   const narrativeFooterAddr = wrapParagraph(`${senderAddress}.`);
 
   const page1Text = `${headerLeft}${headerGap}${headerRight}
-----------------------------INSTANCE TYPE AND TRANSMISSION----------------------------
-*** NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT CBPR+ (ACK)
-*** NETWORK DELIVERY STATUS   : NETWORK ACK (ISO 20022)
-*** PRIORITY/DELIVERY         : NORMAL
-${wrapField("*** MESSAGE INPUT REFERENCE   : ", (transaction.messageInputReference || transaction.messageReference || "20230413" + senderSwift + "20230413").toUpperCase())}
-${wrapField("*** MESSAGE OUTPUT REFERENCE  : ", (transaction.messageOutputReference || `500700100951392000${receiverSwift}5809325104131N`).toUpperCase())}
---------------------------------SWIFT ISO 20022 HEADER--------------------------------
-***MESSAGE TYPE     : pacs.008.001.08 (FIToFICustomerCreditTransfer)
-***UETR             : ${uetrVal}
-FROM (Dbtr / DbtrAgt):
-${wrapField("***SENDER           : ", senderDisplay)}
-${wrapField("***BANK NAME        : ", senderBankName)}
-${wrapField("***BANK ADDRESS     : ", senderAddress)}
-${wrapField("***ACCOUNT NAME     : ", senderAccName)}
-${wrapField("***ACCOUNT NUMBER   : ", senderAccNo)}
-***BICFI            : ${senderSwift}
-TO (Cdtr / CdtrAgt):
-${wrapField("***BANK NAME        : ", receiverBankName)}
-${wrapField("***BANK ADDRESS     : ", receiverAddress)}
-${wrapField("***ACCOUNT NAME     : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("***NPWP (TXID)      : ", receiverNpwp) : ""}
-${wrapField("***ACCOUNT NUMBER   : ", receiverAccNo)}
-***BICFI            : ${receiverSwift}
---------------------------ISO 20022 PACS.008 MESSAGE---------------------------
-${wrapField("*** PmtId (InstrId)           : ", senderRef)}
-${wrapField("*** PmtId (EndToEndId)        : ", (transaction.transactionCode || senderRef).toUpperCase())}
-${wrapField("*** PmtId (UETR)              : ", uetrVal)}
-*** PmtTpInf (InstrPrty)      : ${(transaction.bankOperationCode || "CRED").toUpperCase()}
-*** IntrBkSttlmDt / Amt       : ${isoDateVal} / ${currencyUpper} ${amtFormatted}
-*** InstdAmt                  : ${currencyUpper} ${amtFormatted}
-*** ChrgBr (Details of Chg)   : ${chrgBr}
-*** Dbtr (Ordering Customer)  : ${senderAccName}
-${wrapField("    DbtrAcct (IBAN/Id)        : ", senderAccNo)}
-${wrapField("    Dbtr PstlAdr (StrtNm)     : ", `${institution.streetName || senderAddress}${institution.buildingNumber ? " No. " + institution.buildingNumber : ""}`)}
-${wrapField("    Dbtr PstlAdr (Twn/Pst/Ct) : ", `${institution.townName || ""} ${institution.postCode || ""} ${institution.country || ""}`.trim())}
-*** DbtrAgt (BICFI)           : ${senderSwift}
-${wrapField("    DbtrAgt Name              : ", senderBankName)}
-*** CdtrAgt (BICFI)           : ${receiverSwift}
-${wrapField("    CdtrAgt Name              : ", receiverBankName)}
-*** Cdtr (Beneficiary Cust)   : ${receiverAccName}${receiverNpwp ? "\n" + wrapField("    Cdtr NPWP (TXID)          : ", receiverNpwp) : ""}
-${wrapField("    CdtrAcct (IBAN/Id)        : ", receiverAccNo)}
-${wrapField("    Cdtr PstlAdr (StrtNm)     : ", `${beneficiary.streetName || receiverAddress}${beneficiary.buildingNumber ? " No. " + beneficiary.buildingNumber : ""}`)}
-${wrapField("    Cdtr PstlAdr (Twn/Sub/Ct) : ", `${beneficiary.townName || ""}${beneficiary.countrySubDivision ? ", " + beneficiary.countrySubDivision : ""} ${beneficiary.postCode || ""} ${beneficiary.country || ""}`.trim())}
-${wrapField("*** RmtInf (Ustrd)            : ", remittanceVal)}
-*** InstrForCdtrAgt           : FOR INVESTMENT
-            /// PLEASE ADVISE THE BENEFICIARY OF THIS PACS.008 TRANSFER. VALID FOR PAYMENT
-            /// UPON IDENTIFICATION, THE DAY OF RECEIPT. THIS IRREVOCABLE CASH BACKED
-            /// ISO 20022 PACS.008 TRANSFER CAN BE RELIED UPON FOR FULL CASH.
-*** RgltryRptg                : ${currencyUpper} ${amtFormatted}
------------------------------------NARRATIVE------------------------------------------
+------------------------ SWIFT FINplus INSTANCE & TRANSMISSION -------------------------
+${wrapField(fmtLbl("NETWORK SERVICE"), "swift.cbprplus.02 (SWIFT FINplus InterAct)")}
+${wrapField(fmtLbl("MESSAGE DEFINITION"), "pacs.008.001.08 (FIToFICustomerCreditTransfer)")}
+${wrapField(fmtLbl("NETWORK DELIVERY STATUS"), "NetworkACK (Accepted by SWIFT FINplus Gateway)")}
+${wrapField(fmtLbl("DELIVERY PRIORITY / SLA"), "NORM / Service Level: G001 (SWIFT gpi Tracked)")}
+${wrapField(fmtLbl("MESSAGE INPUT REFERENCE (MIR)"), (transaction.messageInputReference || transaction.messageReference || "20230413" + senderSwift + "20230413").toUpperCase())}
+${wrapField(fmtLbl("MESSAGE OUTPUT REFERENCE (MOR)"), (transaction.messageOutputReference || `500700100951392000${receiverSwift}5809325104131N`).toUpperCase())}
+------------------ BUSINESS APPLICATION HEADER (head.001.001.02) -----------------------
+${wrapField(fmtLbl("Business Message ID (BizMsgId)"), msgRefVal.toUpperCase())}
+${wrapField(fmtLbl("Creation Date & Time (CreDt)"), creDtTmVal)}
+${wrapField(fmtLbl("From (Sender / BICFI)"), `${senderDisplay} (${senderSwift}) - ${senderBankName}`)}
+${wrapField(fmtLbl("To (Receiver / BICFI)"), `${receiverSwift} - ${receiverBankName}`)}
+${wrapField(fmtLbl("NbOfTxs / Settlement Method"), "1 / INDA (Instructed Agent Settlement)")}
+---------------- CREDIT TRANSFER TRANSACTION (pacs.008.001.08) -------------------------
+[PAYMENT IDENTIFICATION & SETTLEMENT]
+${wrapField(fmtLbl("  Instruction ID (InstrId)"), senderRef)}
+${wrapField(fmtLbl("  End-To-End ID (EndToEndId)"), endToEndVal)}
+${wrapField(fmtLbl("  UETR (Unique E2E Reference)"), uetrVal)}
+${wrapField(fmtLbl("  Priority / Service Level"), `${opPriority} / G001 (CBPR+ Customer Credit)`)}
+${wrapField(fmtLbl("  Interbank Settlement Date"), isoDateVal)}
+${wrapField(fmtLbl("  Interbank Settlement Amount"), `${currencyUpper} ${amtFormatted}`)}
+${wrapField(fmtLbl("  Instructed Amount (InstdAmt)"), `${currencyUpper} ${instrAmtFormatted}`)}
+${wrapField(fmtLbl("  Charge Bearer (ChrgBr)"), chrgBrDesc)}
+[DEBTOR / ORDERING CUSTOMER]
+${wrapField(fmtLbl("  Debtor Name"), senderAccName)}
+${wrapField(fmtLbl(`  ${dbtrAcctLabel}`), senderAccNo)}
+${wrapField(fmtLbl("  Street & Building Number"), dbtrPstl.streetLine)}${dbtrPstl.townLine ? "\n" + wrapField(fmtLbl("  Post Code / Town / State"), dbtrPstl.townLine) : ""}
+${wrapField(fmtLbl("  Country (ISO 3166-1)"), dbtrPstl.countryLine)}
+[DEBTOR AGENT / ORDERING INSTITUTION]
+${wrapField(fmtLbl("  Financial Institution BICFI"), senderSwift)}
+${wrapField(fmtLbl("  Institution Name & Address"), `${senderBankName}, ${senderAddress}`)}
+[CREDITOR AGENT / ACCOUNT WITH INSTITUTION]
+${wrapField(fmtLbl("  Financial Institution BICFI"), receiverSwift)}
+${wrapField(fmtLbl("  Institution Name & Address"), `${receiverBankName}, ${receiverAddress}`)}
+[CREDITOR / BENEFICIARY CUSTOMER]
+${wrapField(fmtLbl("  Creditor Name"), receiverAccName)}${receiverNpwp ? "\n" + wrapField(fmtLbl("  Tax Identification (NPWP)"), receiverNpwp) : ""}
+${wrapField(fmtLbl(`  ${cdtrAcctLabel}`), receiverAccNo)}
+${wrapField(fmtLbl("  Street & Building Number"), cdtrPstl.streetLine)}${cdtrPstl.townLine ? "\n" + wrapField(fmtLbl("  Post Code / Town / Province"), cdtrPstl.townLine) : ""}
+${wrapField(fmtLbl("  Country (ISO 3166-1)"), cdtrPstl.countryLine)}
+[REMITTANCE & SETTLEMENT INSTRUCTIONS]
+${wrapField(fmtLbl("  Remittance Info (Ustrd)"), remittanceVal)}
+${wrapField(fmtLbl("  Instruction For Creditor Agt"), "PLEASE ADVISE BENEFICIARY UPON RECEIPT. IRREVOCABLE CASH-BACKED ISO 20022 PACS.008 SAME-DAY VALUE SETTLEMENT.")}
+${wrapField(fmtLbl("  Regulatory Reporting"), `${currencyUpper} ${amtFormatted}`)}
+------------------------------- BANKING NARRATIVE --------------------------------------
 ${narrativeMain}
-
-${narrativeBehalf}
-AUTOMATED MESSAGE DOESN'T NEED ANY SIGNATURE
-
+AUTOMATED FINplus TRANSMISSION - DOES NOT REQUIRE MANUAL INK SIGNATURE
 AUTHORIZED OFFICER 1: JAMES VON MOLTKE, MANAGING DIRECTOR (ID: 78414M)
 AUTHORIZED OFFICER 2: CHRISTIAN SEWING, CHIEF EXECUTIVE OFFICER (ID: CS9089)
-FOR AND ON BEHALF OF DEUTSCHE BANK AG
-${narrativeFooterAddr}`;
+FOR AND ON BEHALF OF ${senderBankName} - ${narrativeFooterAddr}`;
 
-  const page2Text = `--------------------------------MESSAGE TRAILER--------------------------------
-HK:8983417752320
-PKI-SIGNATURE:3728030272
-UETR:${uetrVal}
---------------------------------INTERVENTIONS----------------------------------
-CONFIRMED AND RECEIVED
-TRANSACTION STATUS: ACCP / ACSP (APPROVED - ISO 20022 CBPR+)
-SWIFT MESSAGE: pacs.008.001.08 (FIToFICustomerCreditTransfer)
-SWIFT COVERAGE: YES
-CATEGORY: NETWORK REPORT
-CREATION DATE & TIME: ${dates.dateStr} ${dates.timeStr}
-APPLICATION: SWIFT CBPR+
-OPERATION: SYSTEM
-RECEIVER: ${receiverSwift}
-TEXT:{1:F01${senderSwift}2893429278}{2:I103${receiverSwift}X}{3:{121:${uetrVal}}}{4:${senderRef}}
-5:{MAC:00000000}{PDE:}{S:{SAC:}}{COP:P}
+  const page2Text = `------------------------ SWIFT FINplus SECURITY TRAILER ------------------------
+LAU / PKI DIGEST (SHA-256)    : HK-8983417752320-DB-FINPLUS
+PKI CRYPTO-SIGNATURE          : 3728030272 (NR-ENABLED / SwSec:SignatureList)
+UETR (ISO 20022 TRACKER)      : ${uetrVal}
+------------------ FINplus INTERACT DELIVERY & STATUS REPORT -------------------
+DELIVERY CONFIRMATION         : NetworkACK - CONFIRMED AND RECEIVED
+ISO 20022 STATUS (pacs.002)   : ACSP / ACCC (AcceptedSettlementCompleted)
+MESSAGE DEFINITION            : pacs.008.001.08 (FIToFICustomerCreditTransfer)
+NETWORK SERVICE               : swift.cbprplus.02 (SWIFT FINplus CBPR+ Live)
+SWIFT GPI COVERAGE            : YES (Service Level: G001)
+CREATION DATE & TIME          : ${dates.dateStr} ${dates.timeStr}
+REQUESTOR DN                  : ${reqDn}
+RESPONDER DN                  : ${respDn}
+INTERACT ENVELOPE             : SwInt:RequestHeader / head.001.001.02 / pacs.008.001.08
+TRANSACTION IDENTIFIERS       : InstrId=${senderRef} | ChrgBr=${chrgBr}
 
-ANSWERBACK AND ACKNOWLEDGMENT MESSAGE AUTOMATED FILE TRANSFER (AFT) GATEWAY RESPONSE VALIDATION
-    SERVICE PROVIDER LOG/APPLICATION GENERATED REPORT ACKNOWLEDGMENT AND AUTHENTICATION
-                   ACK/NAG DELIVERY FTA/FTI CONFIRMATION STATEMENT PASS/ACK STATUS
+CBPR+ ISO 20022 SCHEMA & GATEWAY VALIDATION LOG (AFT / AMH FINplus ENGINE)
+    SERVICE PROVIDER LOG / APPLICATION GENERATED REPORT ACKNOWLEDGMENT & AUTHENTICATION
+              NETWORK ACK DELIVERY & CBPR+ SR2025/2026 RULEBOOK VALIDATION STATUS
 
-0050 CNT, ---------------------------------------------------------------------- VALID
-0060 RFF-DTM, ------------------------------------------------------------------ VALID
-0070 RFF, ---------------------------------------------------------------------- VALID
-0080 DTM, ---------------------------------------------------------------------- VALID
-0090 NAD-CTA-COM, -------------------------------------------------------------- VALID
-0100 NAD, ---------------------------------------------------------------------- VALID
-0120 COM, ---------------------------------------------------------------------- VALID
-0130 ERC-FTX-5G4, -------------------------------------------------------------- VALID
-0140 ERC, ---------------------------------------------------------------------- VALID
-0150 FTX, ---------------------------------------------------------------------- VALID
-0160 RFF-FTX, ------------------------------------------------------------------ VALID
-0170 REF, ---------------------------------------------------------------------- VALID
-0180 FTX, ---------------------------------------------------------------------- VALID
-0190 UNT, ---------------------------------------------------------------------- VALID
+0010 SwInt:RequestHeader (FINplus InterAct Routing & DN) ----------------------- VALID
+0020 SwSec:SignatureList (PKI X.509 SHA-256 Non-Repudiation) ------------------- VALID
+0030 AppHdr / head.001.001.02 (Business Application Header) -------------------- VALID
+0040 GrpHdr (MsgId, CreDtTm, NbOfTxs=1, SttlmMtd=INDA) ------------------------- VALID
+0050 PmtId (InstrId, EndToEndId, UETR UUID-v4 Format) -------------------------- VALID
+0060 PmtTpInf (InstrPrty, SvcLvl/Cd=G001) -------------------------------------- VALID
+0070 IntrBkSttlmAmt & IntrBkSttlmDt (ISO 4217 / ISO 8601) ---------------------- VALID
+0080 ChrgBr (ISO 20022 ChargeBearerType1Code) ---------------------------------- VALID
+0090 Dbtr & DbtrAcct (Structured PstlAdr & Account Scheme) --------------------- VALID
+0100 DbtrAgt (BICFI ISO 9362 Financial Institution ID) ------------------------- VALID
+0110 CdtrAgt (BICFI ISO 9362 Financial Institution ID) ------------------------- VALID
+0120 Cdtr & CdtrAcct (Structured PstlAdr & Account Scheme) --------------------- VALID
+0130 RmtInf & RgltryRptg (CBPR+ Character Set & AML Screening) ----------------- VALID
+0140 SwInt:Response / NetworkACK (Delivery Notification) ----------------------- VALID
 
-{XMT DELIVERY REPORT}
-MESSAGE TYPE: pacs.008.001.08 (FIToFICustomerCreditTransfer)
-PRIORITY: URGENT
-RECEIVED: ${receiverSwift}
-TRANSACTION REFERENCE NUMBER: ${senderRef}
-CHARGE BEARER (ChrgBr): ${chrgBr}
-TRANSACTION STATUS: APPROVED
-AMOUNT TRANSFERRED: €${amtFormatted}
-DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
-INPUT-OUTPUT: ACK NAK DUP AUTH
---------------------------------CONFIRMED AND RECEIVED---------------------------------
-TRANSACTION STATUS: APPROVED
-AMOUNT TRANSFERRED: €${amtFormatted}
-DATE OF EXECUTION: ${dates.dateStr} ${dates.timeStr}
---------------------------------END OF TRANSMISSION------------------------------------`;
+{FINplus XMT DELIVERY REPORT}
+MESSAGE DEFINITION            : pacs.008.001.08 (FIToFICustomerCreditTransfer)
+DELIVERY PRIORITY             : URGENT / NORM (G001)
+RECEIVING INSTITUTION (BICFI) : ${receiverSwift}
+INSTRUCTION ID (InstrId)      : ${senderRef}
+CHARGE BEARER (ChrgBr)        : ${chrgBrDesc}
+TRANSACTION STATUS            : APPROVED / NetworkACK
+INTERBANK SETTLEMENT AMOUNT   : ${currencyUpper} ${amtFormatted}
+DATE & TIME OF EXECUTION      : ${dates.dateStr} ${dates.timeStr}
+TRANSMISSION RESULT           : NetworkACK / AUTHENTICATED / PKI VERIFIED`;
 
   return (
     <div className={isPublic ? "w-full flex flex-col items-center" : "bg-slate-900 border border-slate-800 rounded-3xl p-6 print:bg-white print:border-none print:shadow-none print:p-0 shadow-2xl"}>

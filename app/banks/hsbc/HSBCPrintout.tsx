@@ -4,7 +4,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import {
-  buildPacs008Xml,
+  describeChargeBearer,
+  detectAccountScheme,
+  formatPostalStructured,
   formatSingleLineAddress,
   generateUETR,
   mapChargeBearer,
@@ -156,7 +158,7 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
   const suffix6 = (transaction.senderReference || "HSBC587069248914").slice(-6);
   
   const trackCode = (technical.trackCode || `${senderCode4}${suffix6}`).toUpperCase();
-  const cipher = (technical.cipher || `PTZH_DETH-${senderCode4}-${formattedDates.monthShort}${formattedDates.dayNum}-${charges}103`).toUpperCase();
+  const cipher = (technical.cipher || `PTZH_DETH-${senderCode4}-${formattedDates.monthShort}${formattedDates.dayNum}-${charges}-PACS008`).toUpperCase();
   const transmissionCode = (technical.transmissionCode || `PRT_TPZH${formattedDates.yearNum}${formattedDates.monthNum}${formattedDates.dayNum}`).toUpperCase();
 
   // Monospace alignments (94 character constraints from PDF analysis)
@@ -171,7 +173,7 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
 
   // Header line 1: Date (left-aligned) and SWIFT ACKS (right-aligned)
   const leftCol = formattedDates.dateTimeStr;
-  const rightCol = `SWIFT ACKS-8547-${formattedDates.yearMonthStr}`;
+  const rightCol = `SWIFT FINplus-${formattedDates.yearMonthStr}`;
   const headerLine1 = leftCol.padEnd(lineLength - rightCol.length, " ") + rightCol;
 
   // Header line 2: Bank name centered
@@ -181,127 +183,113 @@ const HSBCPrintout = ({ data, onBack, isPublic = false }: { data: any, onBack?: 
 
   // Header line 3: Date long (left-aligned) and Message type (right-aligned)
   const dateLongStrUpper = formattedDates.dateLongStr.toUpperCase();
-  const msgTypeStr = "+++PACS.008+";
+  const msgTypeStr = "+++PACS.008.001.08+";
   const headerLine3 = dateLongStrUpper.padEnd(lineLength - msgTypeStr.length, " ") + msgTypeStr;
 
   const senderAddrResolved = (formatSingleLineAddress(institution) || institution.address || "AYLESBURY, MARKET SQUARE, 8 MARKET SQUARE, AYLESBURY, HP 20 1TW, UK").toUpperCase();
-  const beneficiaryAddrResolved = (formatSingleLineAddress(beneficiary) || beneficiary.address || "BNI BUILDING, JALAN ASIA AFRIKA, BANDUNG, INDONESIA").toUpperCase();
+  const receiverBankAddrResolved = (receiverBank.address || "BNI BUILDING, FLOOR 7, JALAN JENDERAL SUDIRMAN 1, JAKARTA, INDONESIA").toUpperCase();
+  const senderAccNo = (institution.accountNumber || "GB32HBUK40086810148040").toUpperCase();
+  const receiverAccNo = (beneficiary.accountNumber || "8980888829").toUpperCase();
+  const instrIdVal = (transaction.senderReference || "HSBC587069248914").toUpperCase();
+  const endToEndVal = (transaction.transactionCode || "HBUKGB4B248914").toUpperCase();
+  const instrAmtFormatted = formatNumber(transaction.instructedAmount || transaction.amount);
+  const chrgBrDesc = describeChargeBearer(transaction.charges);
+  const dbtrSch = detectAccountScheme(senderAccNo) === "IBAN" ? "IBAN" : "Acct ID";
+  const cdtrSch = detectAccountScheme(receiverAccNo) === "IBAN" ? "IBAN" : "Acct ID";
+  const dbtrPstl = formatPostalStructured(institution, "GB");
+  const cdtrPstl = formatPostalStructured(beneficiary, "ID");
+  const fmtLbl = (lbl: string) => lbl.padEnd(28, " ") + ": ";
+  const reqDn = `ou=xxx,o=${senderCode8.toLowerCase()},o=swift`;
+  const respDn = `ou=xxx,o=${receiverCode8.toLowerCase()},o=swift`;
 
-  const pacs008Xml = buildPacs008Xml({
-    instrId: (transaction.senderReference || "HSBC587069248914").toUpperCase(),
-    endToEndId: (transaction.transactionCode || "HBUKGB4B248914").toUpperCase(),
-    uetr: uetrVal,
-    currency: currencyUpper,
-    amount: String(transaction.amount || "3500000"),
-    settlementDate: isoDateVal,
-    charges: charges,
-    debtorName: (institution.accountName || "XA FINANCIAL LTD").toUpperCase(),
-    debtorAccount: (institution.accountNumber || "GB32HBUK40086810148040").toUpperCase(),
-    debtorAddress: institution,
-    debtorAgentBic: senderCode8,
-    creditorAgentBic: (receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase(),
-    creditorName: (beneficiary.accountName || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase(),
-    creditorAccount: (beneficiary.accountNumber || "8980888829").toUpperCase(),
-    creditorAddress: beneficiary,
-    remittanceInfo: (transaction.remittanceInfo || "INVESTMENT").toUpperCase(),
-  });
-
-  const senderLines = [
-    (institution.bankName || "HSBC UK BANK PLC").toUpperCase(),
-    senderAddrResolved,
-    senderCode8
-  ];
-  const receiverLines = [
-    (receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase(),
-    (receiverBank.address || "BNI BUILDING, FLOOR 7, JALAN JENDERAL SUDIRMAN 1, JAKARTA, INDONESIA").toUpperCase(),
-    receiverCode8
-  ];
-
-  const senderFormatted = "SENDER    : " + senderLines.join("\n            ");
-  const receiverFormatted = "RECEIVER  : " + receiverLines.join("\n            ");
-
-  // Create Page 1 RAW ISO 20022 pacs.008 Text
+  // Create Page 1 Authentic SWIFT FINplus ISO 20022 pacs.008.001.08 Text
   const page1Text = `${headerLine1}
 ${headerLine2}
 ${headerLine3}
-SINGLE CUSTOMER CREDIT TRANSFER (ISO 20022 pacs.008.001.08)
+FIToFI CUSTOMER CREDIT TRANSFER (ISO 20022 pacs.008.001.08 / CBPR+)
 ${"-".repeat(lineLength)}
-NOTIFICATION (TRANSMISSION) OF ORIGINAL SENT TO SWIFT CBPR+ WIRE SYSTEM
-NETWORK DELIVERY STATUS   : NETWORK ACK (ISO 20022)
-UETR                      : ${uetrVal}
-PRIORITY/DELIVERY         : NORMAL/DELIVERY NOTIFICATION
-SRC RTE                   : ${(technical.srcRte || "HBUKGB4BXXX").toUpperCase()}
-DEST RTE                  : ${(technical.destRte || "BNINIDJAXXX").toUpperCase()}
-SESSION HEADER            : ${(technical.sessionHeader || "HBUKGB4BXXX").toUpperCase()}
-MESSAGE INPUT REFERENCE   : ${(technical.msgInputRef || "HBUKGB4BXXX75412835942185").toUpperCase()}
-MESSAGE OUTPUT REFERENCE  : ${(technical.msgOutputRef || "BNINIDJAXXX76102436987104").toUpperCase()}
-${centerDashes("MESSAGE HEADER")}
-${senderFormatted}
-${receiverFormatted}
-${centerDashes("ISO 20022 PACS.008 MESSAGE")}
-PmtId (InstrId)     : ${(transaction.senderReference || "HSBC587069248914").toUpperCase()}
-PmtId (EndToEndId)  : ${(transaction.transactionCode || "HBUKGB4B248914").toUpperCase()}
-PmtId (UETR)        : ${uetrVal}
-PmtTpInf (InstrPrty): ${(transaction.bankOperationCode || "CRED").toUpperCase()}
-IntrBkSttlmDt / Amt : ${isoDateVal} / ${currencyName.toUpperCase()} ${ccySymbol}${amtFormatted}
-InstdAmt            : ${ccySymbol}${amtFormatted}
-ChrgBr              : ${chargesFormatted}
-Dbtr (Ordering)     : ${(institution.accountName || "XA FINANCIAL LTD").toUpperCase()}
-  DbtrAcct (IBAN)   : ${(institution.accountNumber || "GB32HBUK40086810148040").toUpperCase()}
-  Dbtr PstlAdr      : ${senderAddrResolved}
-DbtrAgt (BICFI)     : ${senderCode8} - ${(institution.bankName || "HSBC UK BANK PLC").toUpperCase()}
-CdtrAgt (BICFI)     : ${(receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase()} - ${(receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase()}
-Cdtr (Beneficiary)  : ${(beneficiary.accountName || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase()}
-  CdtrAcct (Id)     : ${(beneficiary.accountNumber || "8980888829").toUpperCase()}
-  Cdtr PstlAdr      : ${beneficiaryAddrResolved}
-RmtInf (Ustrd)      : ${(transaction.remittanceInfo || "INVESTMENT").toUpperCase()}
-InstrForCdtrAgt     : PLEASE ADVICE THE BENEFICIARY OF THIS PACS.008 TRANSFER.
-                      VALID UPON IDENTIFICATION, THE DAY OF RECEIPT.
-RgltryRptg          : #${amtFormatted}#
-${centerDashes("MESSAGE TRAILER")}
-{CHK: ${(technical.chk || "HBUKGB4B2119809863").toUpperCase()}}
-PKI SIGNATURE: ${(technical.pkiSignature || "MAC-EQUIVALENT").toUpperCase()}`;
+${fmtLbl("NETWORK SERVICE")}swift.cbprplus.02 (SWIFT FINplus InterAct)
+${fmtLbl("MESSAGE DEFINITION")}pacs.008.001.08 (FIToFICustomerCreditTransfer)
+${fmtLbl("NETWORK DELIVERY STATUS")}NetworkACK (Accepted by SWIFT FINplus Gateway)
+${fmtLbl("DELIVERY PRIORITY / SLA")}NORM / Service Level: G001 (SWIFT gpi Tracked)
+${fmtLbl("SOURCE / DEST ROUTE")}${(technical.srcRte || "HBUKGB4BXXX").toUpperCase()} -> ${(technical.destRte || "BNINIDJAXXX").toUpperCase()}
+${fmtLbl("SESSION HEADER")}${(technical.sessionHeader || "HBUKGB4BXXX").toUpperCase()}
+${fmtLbl("MESSAGE INPUT REF (MIR)")}${(technical.msgInputRef || "HBUKGB4BXXX75412835942185").toUpperCase()}
+${fmtLbl("MESSAGE OUTPUT REF (MOR)")}${(technical.msgOutputRef || "BNINIDJAXXX76102436987104").toUpperCase()}
+${centerDashes(" BUSINESS APPLICATION HEADER (head.001.001.02) ")}
+${fmtLbl("Business Message ID")}${instrIdVal}
+${fmtLbl("Creation Date & Time")}${isoDateVal}T${transaction.transactionTime || "14:22:08"}Z
+${fmtLbl("From (Sender BICFI)")}${senderCode8} - ${(institution.bankName || "HSBC UK BANK PLC").toUpperCase()}
+${fmtLbl("Sender Bank Address")}${senderAddrResolved}
+${fmtLbl("To (Receiver BICFI)")}${(receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase()} - ${(receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase()}
+${fmtLbl("Receiver Bank Address")}${receiverBankAddrResolved}
+${fmtLbl("NbOfTxs / Settlement")}1 / INDA (Instructed Agent Settlement)
+${centerDashes(" CREDIT TRANSFER TRANSACTION (pacs.008.001.08) ")}
+${fmtLbl("Instruction ID (InstrId)")}${instrIdVal}
+${fmtLbl("End-To-End ID (EndToEndId)")}${endToEndVal}
+${fmtLbl("UETR (Unique E2E Ref)")}${uetrVal}
+${fmtLbl("Priority / Service Level")}${(transaction.bankOperationCode || "NORM").toUpperCase()} / G001 (CBPR+ Customer Credit)
+${fmtLbl("Interbank Settlement Date")}${isoDateVal}
+${fmtLbl("Interbank Settlement Amt")}${currencyUpper} (${currencyName.toUpperCase()}) ${ccySymbol}${amtFormatted}
+${fmtLbl("Instructed Amount")}${currencyUpper} ${ccySymbol}${instrAmtFormatted}
+${fmtLbl("Charge Bearer (ChrgBr)")}${chrgBrDesc}
+${fmtLbl("Debtor Name (Dbtr)")}${(institution.accountName || "XA FINANCIAL LTD").toUpperCase()}
+${fmtLbl(`Debtor Account (${dbtrSch})`)}${senderAccNo}
+${fmtLbl("Debtor Street & Bldg No")}${dbtrPstl.streetLine}${dbtrPstl.townLine ? `\n${fmtLbl("Debtor Post / Town / State")}${dbtrPstl.townLine}` : ""}
+${fmtLbl("Debtor Country (ISO 3166)")}${dbtrPstl.countryLine}
+${fmtLbl("Debtor Agent (BICFI)")}${senderCode8} - ${(institution.bankName || "HSBC UK BANK PLC").toUpperCase()}
+${fmtLbl("Creditor Agent (BICFI)")}${(receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase()} - ${(receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase()}
+${fmtLbl("Creditor Name (Cdtr)")}${(beneficiary.accountName || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase()}
+${fmtLbl(`Creditor Account (${cdtrSch})`)}${receiverAccNo}
+${fmtLbl("Creditor Street & Bldg No")}${cdtrPstl.streetLine}${cdtrPstl.townLine ? `\n${fmtLbl("Creditor Post / Town / Prov")}${cdtrPstl.townLine}` : ""}
+${fmtLbl("Creditor Country (ISO 3166)")}${cdtrPstl.countryLine}
+${fmtLbl("Remittance Info (Ustrd)")}${(transaction.remittanceInfo || "INVESTMENT").toUpperCase()}
+${fmtLbl("Instruction For Agent")}PLEASE ADVISE BENEFICIARY OF THIS PACS.008 TRANSFER UPON RECEIPT.
+${fmtLbl("Regulatory Reporting")}#${currencyUpper} ${amtFormatted}#
+${centerDashes(" FINplus SECURITY TRAILER ")}
+{CHK: ${(technical.chk || "HBUKGB4B2119809863").toUpperCase()}} | PKI CRYPTO-SIGNATURE: ${(technical.pkiSignature || "SHA256-RSA2048-VERIFIED").toUpperCase()}`;
 
-  // Create Page 2 RAW SWIFT Text (strictly matches layout sequence from PDF screenshot)
-  const page2Text = `-------------------------INTERVENTIONS--------------------------------------------------------
-CONFIRMED AND RECEIVED
+  // Create Page 2 Authentic SWIFT FINplus Delivery & Validation Report
+  const page2Text = `-------------------- FINplus INTERACT DELIVERY & VALIDATION REPORT ---------------------------
+DELIVERY CONFIRMATION: NetworkACK - CONFIRMED AND RECEIVED
 ----------------------------------------------------------------------------------------------
-ANSWER BACK AND ACKNOWLEDGMENT MESSAGE AUTOMATED FILE TRANSFER (AFT)
-GATEWAY RESPONSE VALIDATION SERVICE PROVIDER LOG/APPLICATION GENERATED REPORT ACKNOWLEDGMENT
-& AUTHENTICATION ACK NAG DELIVERY
+CBPR+ ISO 20022 SCHEMA & GATEWAY VALIDATION LOG (AFT / AMH FINplus ENGINE)
+GATEWAY RESPONSE VALIDATION SERVICE PROVIDER LOG / APPLICATION GENERATED REPORT ACKNOWLEDGMENT
+& PKI NON-REPUDIATION AUTHENTICATION (SwSec:SignatureList)
 
-FTA/FTI CONFIRMATION STATEMENT PASS/FAIL STATUS
+CBPR+ SR2025/2026 RULEBOOK VALIDATION STATEMENT PASS/FAIL STATUS
 
-0050 CNT, -------------------------------- Valid
-0060 RFF-DTM, ---------------------------- Valid
-0070 RFF, -------------------------------- Valid
-0080 DTM, -------------------------------- Valid
-0090 NAD-CTA-COM-------------------------- Valid
-0100 NAD, -------------------------------- Valid
-0110 CTA, -------------------------------- Valid
-0120 COM, -------------------------------- Valid
-0130 ERC-FTX-5G4, ------------------------ Valid
-0140 ERC, -------------------------------- Valid
-0150 FTX, -------------------------------- Valid
-0160 RFF-FTX, ---------------------------- Valid
-0170 REF, -------------------------------- Valid
-0180 FTX, -------------------------------- Valid
-0190 UNT, -------------------------------- Valid
+0010 SwInt:RequestHeader (FINplus InterAct Routing & DN) ----------------------------- Valid
+0020 SwSec:SignatureList (PKI X.509 SHA-256 Digest) ---------------------------------- Valid
+0030 AppHdr / head.001.001.02 (Business Application Header) -------------------------- Valid
+0040 GrpHdr (MsgId, CreDtTm, NbOfTxs=1, SttlmMtd=INDA) ------------------------------- Valid
+0050 PmtId (InstrId, EndToEndId, UETR UUID-v4 Format) -------------------------------- Valid
+0060 PmtTpInf (InstrPrty, SvcLvl/Cd=G001) -------------------------------------------- Valid
+0070 IntrBkSttlmAmt & IntrBkSttlmDt (ISO 4217 / ISO 8601) ---------------------------- Valid
+0080 ChrgBr (ISO 20022 ChargeBearerType1Code) ---------------------------------------- Valid
+0090 Dbtr & DbtrAcct (Structured PstlAdr & Account Scheme) --------------------------- Valid
+0100 DbtrAgt (BICFI ISO 9362 Financial Institution ID) ------------------------------- Valid
+0110 CdtrAgt (BICFI ISO 9362 Financial Institution ID) ------------------------------- Valid
+0120 Cdtr & CdtrAcct (Structured PstlAdr & Account Scheme) --------------------------- Valid
+0130 RmtInf & RgltryRptg (CBPR+ Character Set & AML Screening) ----------------------- Valid
+0140 SwInt:Response / NetworkACK (Delivery Notification) ----------------------------- Valid
 
---------------{XMT DELIVERY REPORT} ----------------------------------------------------------
+--------------{FINplus XMT DELIVERY REPORT} --------------------------------------------------
 TRACK CODE: ${trackCode}
-CATEGORY: NETWORK REPORT
+CATEGORY: FINplus INTERACT NETWORK REPORT (pacs.002.001.10)
 CREATION DATE/TIME: ${formattedDates.dateTimeStr}
-APPLICATION: SWIFT CBPR+ / pacs.008.001.08
+NETWORK SERVICE: swift.cbprplus.02
+MESSAGE DEFINITION: pacs.008.001.08 (FIToFICustomerCreditTransfer)
 UETR: ${uetrVal}
-CHARGE BEARER (ChrgBr): ${chargesFormatted}
-OPERATION: SYSTEM
-TEXT {1:F01 ${formattedDates.yearNum}${senderCode8} ${institution.accountNumber || "GB32HBUK40086810148040"}} {2:P103${receiverBank.swiftCode || "BNINIDJAXXX"} ${beneficiary.accountNumber || "8980888829"}}
-{2:{254:124}{141:}}
------------------------------------------------------------------------------------------------
-(+) END OF MESSAGE
+CHARGE BEARER (ChrgBr): ${chrgBrDesc}
+REQUESTOR DN: ${reqDn}
+RESPONDER DN: ${respDn}
+ENVELOPE: SwInt:Request / AppHdr:head.001.001.02 / Doc:pacs.008.001.08 / InstrId:${instrIdVal}
+ISO 20022 STATUS: ACSP / ACCC (AcceptedSettlementCompleted)
+----------------------------------------------------------------------------------------------
+(+) END OF FINplus MESSAGE
 ${"*".repeat(lineLength)}
-MESSAGE HAS BEEN TRANSMITTED SUCCESSFULLY (02) ${"*".repeat(lineLength - 47)}
+MESSAGE HAS BEEN TRANSMITTED SUCCESSFULLY (NetworkACK) ${"*".repeat(lineLength - 55)}
 CIPHER: ${cipher}
 END OF TRANSMISSION
 ${transmissionCode}`;
@@ -309,8 +297,8 @@ ${transmissionCode}`;
   const preStyle = {
     fontFamily: "'Courier Prime', 'Courier New', Courier, monospace",
     fontWeight: "normal",
-    fontSize: "11px", // exact Courier size to align 94 characters with the 620px boundary
-    lineHeight: "14.2px",
+    fontSize: "10.5px",
+    lineHeight: "12.8px",
     color: "#000000",
     letterSpacing: "0px",
     width: "100%",

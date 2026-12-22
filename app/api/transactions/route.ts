@@ -21,8 +21,8 @@ export async function POST(req: Request) {
           slug += chars.charAt(Math.floor(Math.random() * chars.length));
         }
       } else {
-        // Generate a unique slug: YYYYMMDD-AMOUNT-CURRENCY-BANK
-        // E.g., "20250624-999B-MT103TT-AVA-DB-SWIFT-COPY"
+        // Generate a unique slug: YYYYMMDD-AMOUNT-PACS008-BANK
+        // E.g., "20261222-999B-PACS008-AVA-DB-SWIFT-COPY"
         const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, ""); // "20250624"
         const currency = transactionData.transaction?.currency || "EUR";
         let amountStr = transactionData.transaction?.amount?.toString().replace(/,/g, "") || "0";
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
           amountSuffix = Math.floor(amountVal / 1000000) + "M";
         }
 
-        let rawSlug = `${dateStr} ${amountSuffix} MT103TT AVA ${bank.toUpperCase()} SWIFT COPY`;
+        let rawSlug = `${dateStr} ${amountSuffix} PACS008 AVA ${bank.toUpperCase()} SWIFT COPY`;
         // Sanitize strictly to URL-safe characters for clean QR links on any domain
         slug = rawSlug
           .replace(/[^a-zA-Z0-9_-]+/g, "-")

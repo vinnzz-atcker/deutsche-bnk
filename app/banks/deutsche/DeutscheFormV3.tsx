@@ -117,7 +117,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
           </div>
           <div>
             <h2 className="text-base font-bold text-white tracking-widest uppercase">DEUTSCHE NODE V3 (EXTENDED)</h2>
-          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008 &amp; pacs.009 Parameters Configurator</p>
+          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008.001.08 Parameters Configurator</p>
         </div>
       </div>
 
@@ -249,7 +249,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} placeholder="e.g. 30.06.2025" value={formData.transaction.settlementDate || ""} onChange={(e) => handleChange("transaction", "settlementDate", e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Agreement Date (71A)</label>
+            <label className={labelClass}>Agreement Date</label>
             <input type="text" className={inputClass} placeholder="e.g. MAY 19, 2025" value={formData.transaction.agreementDate} onChange={(e) => handleChange("transaction", "agreementDate", e.target.value)} />
           </div>
           <div>
@@ -284,7 +284,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.transaction.currentBalance} onChange={(e) => handleChange("transaction", "currentBalance", e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Sender Charges (71F)</label>
+            <label className={labelClass}>Sender Charges (ChrgsInf)</label>
             <input type="text" className={inputClass} value={formData.transaction.senderCharges} onChange={(e) => handleChange("transaction", "senderCharges", e.target.value)} />
           </div>
           <div>
@@ -304,7 +304,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
             <input type="text" className={inputClass} value={formData.transaction.securitiesDescription} onChange={(e) => handleChange("transaction", "securitiesDescription", e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Remittance Info (70)</label>
+            <label className={labelClass}>Remittance Information (RmtInf)</label>
             <textarea className={textareaClass} value={formData.transaction.remittanceInfo} onChange={(e) => handleChange("transaction", "remittanceInfo", e.target.value)} />
           </div>
         </div>
@@ -346,7 +346,7 @@ const DeutscheFormV3 = ({ onSubmit, initialData = {} as any }: any) => {
         type="submit"
         className="w-full py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-550 hover:to-blue-550 text-white rounded-2xl font-bold text-sm tracking-widest shadow-xl shadow-cyan-500/10 hover:shadow-cyan-500/25 transition-all duration-300 transform active:scale-[0.98] uppercase"
       >
-        ⚡ BROADCAST TRANSACTION NODE & GENERATE MT103 (V2)
+        ⚡ BROADCAST TRANSACTION NODE &amp; GENERATE PACS.008 (V3)
       </button>
     </form>
   );

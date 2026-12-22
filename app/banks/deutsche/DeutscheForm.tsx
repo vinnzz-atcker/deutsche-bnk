@@ -56,7 +56,7 @@ const DeutscheForm = ({ onSubmit, initialData = {} as any }: any) => {
     sender: {
       bankName: initialData.sender?.bankName || "DEUTSCHE BANK",
       senderServer: initialData.sender?.senderServer || "DEUTDEFF9925",
-      instrument: initialData.sender?.instrument || "MT103",
+      instrument: initialData.sender?.instrument || "pacs.008",
     },
   });
 

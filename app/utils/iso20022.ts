@@ -59,150 +59,60 @@ export function formatSingleLineAddress(party: StructuredPartyAddress): string {
   return (party.address || "").trim();
 }
 
-function escapeXml(val: string): string {
-  return (val || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+export function describeChargeBearer(charges?: string): string {
+  const code = mapChargeBearer(charges);
+  if (code === "SHAR") return "SHAR (Shared Charges)";
+  if (code === "CRED") return "CRED (Borne By Creditor)";
+  return "DEBT (Borne By Debtor)";
 }
 
-export function buildPstlAdrXml(
-  party: StructuredPartyAddress,
-  indent = "        ",
-  fallbackCountry = "ID"
-): string {
-  const lines: string[] = [`${indent}<PstlAdr>`];
-  const strtNm = (party.streetName || party.address || "").trim();
-  if (strtNm) lines.push(`${indent}  <StrtNm>${escapeXml(strtNm)}</StrtNm>`);
-  if (party.buildingNumber?.trim()) lines.push(`${indent}  <BldgNb>${escapeXml(party.buildingNumber.trim())}</BldgNb>`);
-  if (party.postCode?.trim()) lines.push(`${indent}  <PstCd>${escapeXml(party.postCode.trim())}</PstCd>`);
-  if (party.townName?.trim()) lines.push(`${indent}  <TwnNm>${escapeXml(party.townName.trim())}</TwnNm>`);
-  if (party.countrySubDivision?.trim()) {
-    lines.push(`${indent}  <CtrySubDvsn>${escapeXml(party.countrySubDivision.trim())}</CtrySubDvsn>`);
-  }
-  const ctry = extractCountryCode(party.country || party.address, fallbackCountry);
-  lines.push(`${indent}  <Ctry>${escapeXml(ctry)}</Ctry>`);
-  lines.push(`${indent}</PstlAdr>`);
-  return lines.join("\n");
-}
-
-function isIban(accountNumber: string): boolean {
+export function detectAccountScheme(accountNumber?: string): "IBAN" | "ACCOUNT ID" {
   const clean = (accountNumber || "").replace(/\s+/g, "");
-  return /^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$/i.test(clean);
+  return /^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$/i.test(clean) ? "IBAN" : "ACCOUNT ID";
 }
 
-export function buildAccountIdXml(accountNumber: string, indent = "          "): string {
-  const clean = (accountNumber || "").trim();
-  if (isIban(clean)) {
-    return `${indent}<Id>\n${indent}  <IBAN>${escapeXml(clean.replace(/\s+/g, "").toUpperCase())}</IBAN>\n${indent}</Id>`;
-  }
-  return `${indent}<Id>\n${indent}  <Othr>\n${indent}    <Id>${escapeXml(clean)}</Id>\n${indent}  </Othr>\n${indent}</Id>`;
-}
+const ISO_COUNTRY_NAMES: Record<string, string> = {
+  DE: "GERMANY",
+  ID: "INDONESIA",
+  GB: "UNITED KINGDOM",
+  US: "UNITED STATES",
+  SG: "SINGAPORE",
+  CH: "SWITZERLAND",
+  PL: "POLAND",
+  NL: "NETHERLANDS",
+  FR: "FRANCE",
+  HK: "HONG KONG",
+  JP: "JAPAN",
+  AU: "AUSTRALIA",
+};
 
-export interface Pacs008Params {
-  instrId: string;
-  endToEndId: string;
-  uetr: string;
-  currency: string;
-  amount: string;
-  settlementDate: string;
-  charges: string;
-  debtorName: string;
-  debtorAccount: string;
-  debtorAddress: StructuredPartyAddress;
-  debtorAgentBic: string;
-  creditorAgentBic: string;
-  creditorName: string;
-  creditorAccount: string;
-  creditorAddress: StructuredPartyAddress;
-  creditorNpwp?: string;
-  remittanceInfo: string;
-}
+export function formatPostalStructured(
+  party: StructuredPartyAddress,
+  fallbackCountry = "ID"
+): { streetLine: string; townLine: string; countryLine: string } {
+  const hasStructuredStreet = Boolean(party.streetName && party.streetName.trim());
+  const streetLine = hasStructuredStreet
+    ? `${party.streetName!.trim()}${party.buildingNumber?.trim() ? `, NO. ${party.buildingNumber.trim()}` : ""}`.toUpperCase()
+    : (party.address || "-").trim().toUpperCase();
 
-export function buildPacs008Xml(p: Pacs008Params): string {
-  const chrgBr = mapChargeBearer(p.charges);
-  const amtNum = (p.amount || "0.00").toString().replace(/,/g, "").trim();
-  const ccy = (p.currency || "EUR").trim().toUpperCase();
-  const dt = (p.settlementDate || new Date().toISOString().slice(0, 10)).trim();
-  const uetr = (p.uetr || generateUETR()).trim();
+  const townParts = [
+    party.postCode?.trim(),
+    party.townName?.trim(),
+    party.countrySubDivision?.trim(),
+  ].filter(Boolean);
+  const townLine = townParts.join(", ").toUpperCase();
 
-  return `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
-  <FIToFICstmrCdtTrf>
-    <CdtTrfTxInf>
-      <PmtId>
-        <InstrId>${escapeXml(p.instrId)}</InstrId>
-        <EndToEndId>${escapeXml(p.endToEndId)}</EndToEndId>
-        <UETR>${escapeXml(uetr)}</UETR>
-      </PmtId>
-      <IntrBkSttlmAmt Ccy="${escapeXml(ccy)}">${escapeXml(amtNum)}</IntrBkSttlmAmt>
-      <IntrBkSttlmDt>${escapeXml(dt)}</IntrBkSttlmDt>
-      <ChrgBr>${chrgBr}</ChrgBr>
-      <Dbtr>
-        <Nm>${escapeXml(p.debtorName)}</Nm>
-${buildPstlAdrXml(p.debtorAddress, "        ", "DE")}
-      </Dbtr>
-      <DbtrAcct>
-${buildAccountIdXml(p.debtorAccount, "        ")}
-      </DbtrAcct>
-      <DbtrAgt>
-        <FinInstnId>
-          <BICFI>${escapeXml(p.debtorAgentBic)}</BICFI>
-        </FinInstnId>
-      </DbtrAgt>
-      <CdtrAgt>
-        <FinInstnId>
-          <BICFI>${escapeXml(p.creditorAgentBic)}</BICFI>
-        </FinInstnId>
-      </CdtrAgt>
-      <Cdtr>
-        <Nm>${escapeXml(p.creditorName)}</Nm>
-${buildPstlAdrXml(p.creditorAddress, "        ", "ID")}${p.creditorNpwp ? `\n        <Id><OrgId><Othr><Id>${escapeXml(p.creditorNpwp)}</Id><SchmeNm><Cd>TXID</Cd></SchmeNm></Othr></OrgId></Id>` : ""}
-      </Cdtr>
-      <CdtrAcct>
-${buildAccountIdXml(p.creditorAccount, "        ")}
-      </CdtrAcct>
-      <RmtInf>
-        <Ustrd>${escapeXml(p.remittanceInfo)}</Ustrd>
-      </RmtInf>
-    </CdtTrfTxInf>
-  </FIToFICstmrCdtTrf>
-</Document>`;
-}
+  const code = extractCountryCode(party.country || party.address, fallbackCountry);
+  const cleanCountryLabel = (party.country || "")
+    .replace(/\([A-Za-z]{2}\)/g, "")
+    .trim()
+    .toUpperCase();
+  const fullCountry =
+    cleanCountryLabel && cleanCountryLabel.length > 2
+      ? cleanCountryLabel
+      : ISO_COUNTRY_NAMES[code] || code;
+  const countryLine = `${code} (${fullCountry})`;
 
-export function buildPacs009Xml(p: Pacs008Params): string {
-  const amtNum = (p.amount || "0.00").toString().replace(/,/g, "").trim();
-  const ccy = (p.currency || "EUR").trim().toUpperCase();
-  const dt = (p.settlementDate || new Date().toISOString().slice(0, 10)).trim();
-  const uetr = (p.uetr || generateUETR()).trim();
-
-  return `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.009.001.08">
-  <FICdtTrf>
-    <CdtTrfTxInf>
-      <PmtId>
-        <InstrId>${escapeXml(p.instrId)}</InstrId>
-        <EndToEndId>${escapeXml(p.endToEndId)}</EndToEndId>
-        <UETR>${escapeXml(uetr)}</UETR>
-      </PmtId>
-      <IntrBkSttlmAmt Ccy="${escapeXml(ccy)}">${escapeXml(amtNum)}</IntrBkSttlmAmt>
-      <IntrBkSttlmDt>${escapeXml(dt)}</IntrBkSttlmDt>
-      <Dbtr>
-        <FinInstnId>
-          <BICFI>${escapeXml(p.debtorAgentBic)}</BICFI>
-          <Nm>${escapeXml(p.debtorName)}</Nm>
-${buildPstlAdrXml(p.debtorAddress, "          ", "DE")}
-        </FinInstnId>
-      </Dbtr>
-      <Cdtr>
-        <FinInstnId>
-          <BICFI>${escapeXml(p.creditorAgentBic)}</BICFI>
-          <Nm>${escapeXml(p.creditorName)}</Nm>
-${buildPstlAdrXml(p.creditorAddress, "          ", "ID")}
-        </FinInstnId>
-      </Cdtr>
-    </CdtTrfTxInf>
-  </FICdtTrf>
-</Document>`;
+  return { streetLine, townLine, countryLine };
 }
 

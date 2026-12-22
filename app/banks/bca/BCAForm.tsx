@@ -32,7 +32,7 @@ const BCAForm = ({ onSubmit, initialData = {} as any }: any) => {
     sender: {
       bankName: initialData.sender?.bankName || "BCA",
       senderServer: initialData.sender?.senderServer || "BCAIIDJAXXX",
-      instrument: initialData.sender?.instrument || "MT103",
+      instrument: initialData.sender?.instrument || "pacs.008",
     },
   });
 
@@ -80,7 +80,7 @@ const BCAForm = ({ onSubmit, initialData = {} as any }: any) => {
         </div>
         <div>
           <h2 className="text-base font-bold text-white tracking-widest uppercase">BCA NODE</h2>
-          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">MT103 Transaction Parameters Configurator</p>
+          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008 Transaction Parameters Configurator</p>
         </div>
       </div>
 
@@ -273,7 +273,7 @@ const BCAForm = ({ onSubmit, initialData = {} as any }: any) => {
         type="submit"
         className="w-full py-4 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-550 hover:to-purple-550 text-white rounded-2xl font-bold text-sm tracking-widest shadow-xl shadow-cyan-500/10 hover:shadow-cyan-500/25 transition-all duration-300 transform active:scale-[0.98] uppercase"
       >
-        ⚡ BROADCAST TRANSACTION NODE & GENERATE MT103
+        ⚡ BROADCAST TRANSACTION NODE &amp; GENERATE PACS.008
       </button>
     </form>
   );

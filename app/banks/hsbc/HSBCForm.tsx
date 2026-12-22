@@ -109,7 +109,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         </div>
         <div>
           <h2 className="text-base font-bold text-white tracking-widest uppercase">HSBC UK NODE</h2>
-          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">MT103 Transaction Parameters Configurator</p>
+          <p className="text-sm text-slate-500 font-mono tracking-wider uppercase">ISO 20022 pacs.008.001.08 Parameters Configurator</p>
         </div>
       </div>
 
@@ -118,7 +118,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         <h3 className="text-base font-bold text-slate-200 flex items-center gap-2 mb-1">
           <span>🏛️</span> SENDER (INSTITUTION) DETAILS
         </h3>
-        <p className="text-sm text-slate-500 italic mb-4">F50A/F52A: Account with Institution / Sender Details</p>
+        <p className="text-sm text-slate-500 italic mb-4">Dbtr / DbtrAgt: Ordering Customer &amp; Debtor Agent Details</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>
@@ -188,7 +188,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         <h3 className="text-base font-bold text-slate-200 flex items-center gap-2 mb-1">
           <span>🏦</span> RECEIVER BANK DETAILS
         </h3>
-        <p className="text-sm text-slate-500 italic mb-4">F57A: Receiver Institution / Correspondent Bank</p>
+        <p className="text-sm text-slate-500 italic mb-4">CdtrAgt: Creditor Agent / Account With Institution</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Bank Name</label>
@@ -228,7 +228,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         <h3 className="text-base font-bold text-slate-200 flex items-center gap-2 mb-1">
           <span>👤</span> BENEFICIARY CUSTOMER DETAILS
         </h3>
-        <p className="text-sm text-slate-500 italic mb-4">F59: Beneficiary Customer Name and Address</p>
+        <p className="text-sm text-slate-500 italic mb-4">Cdtr: Beneficiary Customer &amp; Structured Postal Address</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>
@@ -301,10 +301,10 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
         <h3 className="text-base font-bold text-slate-200 flex items-center gap-2 mb-1">
           <span>📝</span> TRANSACTION DETAILS
         </h3>
-        <p className="text-sm text-slate-500 italic mb-4">SWIFT Fields: F20, F21, F23B, F32A, F33B, F70, F71A, F77B</p>
+        <p className="text-sm text-slate-500 italic mb-4">ISO 20022 Elements: InstrId, EndToEndId, UETR, IntrBkSttlmDt, IntrBkSttlmAmt, ChrgBr, RmtInf</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className={labelClass}>{"Sender's Reference (F20)"}</label>
+            <label className={labelClass}>Instruction ID (InstrId)</label>
             <input
               type="text"
               className={inputClass}
@@ -333,7 +333,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             />
           </div>
           <div>
-            <label className={labelClass}>Bank Operation Code (F23B)</label>
+            <label className={labelClass}>Instruction Priority / Service Level</label>
             <select
               className={selectClass}
               value={formData.transaction.bankOperationCode}
@@ -414,7 +414,7 @@ const HSBCForm = ({ onSubmit, initialData = {} as any }: any) => {
             </select>
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Remittance Information (F70)</label>
+            <label className={labelClass}>Remittance Information (RmtInf / Ustrd)</label>
             <input
               type="text"
               className={inputClass}
