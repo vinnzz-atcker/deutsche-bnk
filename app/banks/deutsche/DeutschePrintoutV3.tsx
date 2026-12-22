@@ -415,19 +415,19 @@ TIME                          : ${postTime}`;
                   <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-black select-text">
                      {generateNetworkDeliveryText()}
                   </div>
-               </div>
 
-               <div className="mt-4 flex justify-end relative z-10">
-                  <div className="shrink-0">
-                     <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
-                        <QRCode
-                           value={qrTargetUrl || "https://db.com"}
-                           size={105}
-                           level="H"
-                           fgColor="#000000"
-                           bgColor="transparent"
-                        />
-                     </a>
+                  <div className="mt-8 flex justify-end relative z-10">
+                     <div className="shrink-0">
+                        <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
+                           <QRCode
+                              value={qrTargetUrl || "https://db.com"}
+                              size={105}
+                              level="H"
+                              fgColor="#000000"
+                              bgColor="transparent"
+                           />
+                        </a>
+                     </div>
                   </div>
                </div>
             </div>
@@ -510,19 +510,19 @@ TIME                          : ${postTime}`;
                   <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
                      {generateNetworkDeliveryText()}
                   </div>
-               </div>
 
-               <div className="mt-4 flex justify-end">
-                  <div className="shrink-0 p-1 bg-white rounded">
-                     <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
-                        <QRCode
-                           value={qrTargetUrl || "https://db.com"}
-                           size={105}
-                           level="H"
-                           fgColor="#000000"
-                           bgColor="#FFFFFF"
-                        />
-                     </a>
+                  <div className="mt-8 flex justify-end">
+                     <div className="shrink-0 p-1 bg-white rounded">
+                        <a href={qrTargetUrl} target="_blank" rel="noopener noreferrer">
+                           <QRCode
+                              value={qrTargetUrl || "https://db.com"}
+                              size={105}
+                              level="H"
+                              fgColor="#000000"
+                              bgColor="#FFFFFF"
+                           />
+                        </a>
+                     </div>
                   </div>
                </div>
             </div>
