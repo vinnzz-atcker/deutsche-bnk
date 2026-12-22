@@ -92,25 +92,9 @@ const DeutschePrintoutV3 = ({ data, onBack, isPublic = false }: { data: any, onB
       const chrgBr = mapChargeBearer(transaction.charges);
       const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
       const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
-      const xml = buildPacs008Xml({
-         instrId: transaction.senderReference || "DEUTDEFF",
-         endToEndId: transaction.transactionCode || transaction.senderReference || "E2E",
-         uetr: uetrVal,
-         currency: transaction.currency || "EUR",
-         amount: String(transaction.amount || "0.00"),
-         settlementDate: isoDateVal,
-         charges: chrgBr,
-         debtorName: institution.accountName || "",
-         debtorAccount: `${institution.accountCode || ""}${institution.accountNumber || ""}`,
-         debtorAddress: institution,
-         debtorAgentBic: institution.swiftCode || "DEUTDEFFXXX",
-         creditorAgentBic: beneficiary.swiftCode || "BRINIDJA",
-         creditorName: beneficiary.accountName || "",
-         creditorAccount: receiverAccNo || "",
-         creditorAddress: beneficiary,
-         creditorNpwp: beneficiary.npwp,
-         remittanceInfo: transaction.remittanceInfo || "INVOICE SETTLEMENT",
-      });
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP (TXID): ${beneficiary.npwp}` : "";
+      const senderAddrLine = formatSingleLineAddress(institution) || institution.address;
+      const receiverAddrLine = formatSingleLineAddress(beneficiary) || beneficiary.bankAddress || beneficiary.address;
       return `${topHeaderDate} ${postTime}
 INTERNATIONAL SWIFT ISO 20022 CBPR+ (pacs.008.001.08) CUSTOMER'S COPY ${institution.address}
 -------------------------------INSTANCE TYPE AND TRANSMISSION---------------------------------------
@@ -121,47 +105,61 @@ INTERNATIONAL SWIFT ISO 20022 CBPR+ (pacs.008.001.08) CUSTOMER'S COPY ${institut
 / UETR: ${uetrVal} | ChrgBr: ${chrgBr}
 / Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
 / SENDER (DbtrAgt): ${senderDisplay} | ${institution.bankName}
+/ BANK ADDRESS: ${senderAddrLine}
+/ ACCOUNT NAME (Dbtr): ${institution.accountName} | IBAN/NO: ${institution.accountCode || ""}${institution.accountNumber}
 / RECEIVER (CdtrAgt): ${beneficiary.swiftCode} | ${beneficiary.bankName}
+/ BANK ADDRESS: ${receiverAddrLine}
+/ ACCOUNT NAME (Cdtr): ${beneficiary.accountName}${npwpLine}
+/ ACCOUNT/SORT NUMBER: ${receiverAccNo}
 / Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
----------------------------------ISO 20022 PACS.008 PAYLOAD-----------------------------------------
-${xml}
+---------------------------------ISO 20022 PACS.008 MESSAGE-----------------------------------------
+PmtId (InstrId)       : ${transaction.senderReference}
+PmtId (EndToEndId)    : ${transaction.transactionCode}
+PmtId (UETR)          : ${uetrVal}
+PmtTpInf (InstrPrty)  : ${transaction.bankOperationCode || "CASH"}
+IntrBkSttlmDt / Amt   : ${isoDateVal} / ${transaction.currency} ${formatNumber(transaction.amount)}
+InstdAmt              : ${transaction.currency} ${formatNumber(transaction.amount)}
+ChrgBr                : ${chrgBr}
+Dbtr (Ordering Cust)  : ${institution.accountName} (${institution.accountNumber})
+  PstlAdr (StrtNm)    : ${institution.streetName || institution.address} ${institution.buildingNumber || ""}
+  PstlAdr (Twn/Pst/Ct): ${institution.townName || ""} ${institution.postCode || ""} ${institution.country || "DE"}
+DbtrAgt (BICFI)       : ${institution.swiftCode} - ${institution.bankName}
+CdtrAgt (BICFI)       : ${beneficiary.swiftCode} - ${beneficiary.bankName}
+Cdtr (Beneficiary)    : ${beneficiary.accountName} (${receiverAccNo})${npwpLine}
+  PstlAdr (StrtNm)    : ${beneficiary.streetName || beneficiary.address} ${beneficiary.buildingNumber || ""}
+  PstlAdr (Twn/Sub/Ct): ${beneficiary.townName || ""}${beneficiary.countrySubDivision ? ", " + beneficiary.countrySubDivision : ""} ${beneficiary.postCode || ""} ${beneficiary.country || "ID"}
+RmtInf (Ustrd)        : ${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
 ----------------------------------------------------------------------------------------------------`;
    };
 
    const generateMT202Text = () => {
       const senderDisplay = institution.senderName || institution.swiftCode;
       const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+      const chrgBr = mapChargeBearer(transaction.charges);
       const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
       const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
-      const xml = buildPacs009Xml({
-         instrId: transaction.senderReference || "DEUTDEFF",
-         endToEndId: transaction.transactionCode || transaction.senderReference || "E2E",
-         uetr: uetrVal,
-         currency: transaction.currency || "EUR",
-         amount: String(transaction.amount || "0.00"),
-         settlementDate: isoDateVal,
-         charges: mapChargeBearer(transaction.charges),
-         debtorName: institution.bankName || "DEUTSCHE BANK AG",
-         debtorAccount: `${institution.accountCode || ""}${institution.accountNumber || ""}`,
-         debtorAddress: institution,
-         debtorAgentBic: institution.swiftCode || "DEUTDEFFXXX",
-         creditorAgentBic: beneficiary.swiftCode || "BRINIDJA",
-         creditorName: beneficiary.bankName || "",
-         creditorAccount: receiverAccNo || "",
-         creditorAddress: beneficiary,
-         remittanceInfo: transaction.remittanceInfo || "INVOICE SETTLEMENT",
-      });
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP (TXID): ${beneficiary.npwp}` : "";
       return `-------------------------------------------------------------------------------------
-ANSWER BACK PAGE CONFIRMATION SYSTEM (ISO 20022 pacs.009)
+ANSWER BACK PAGE CONFIRMATION SYSTEM (ISO 20022 pacs.008)
 / User: ${meta?.user}
 / Document History: ${meta?.documentHistory}
 / Post Date: ${postDateFormatted} ${postTime}
-/ Message Type: pacs.009.001.08 (FinancialInstitutionCreditTransfer)
-/ UETR: ${uetrVal}
-/ SENDER: ${senderDisplay} | RECEIVER: ${beneficiary.swiftCode}
+/ Message Type: pacs.008.001.08 (FIToFICustomerCreditTransfer)
+/ UETR: ${uetrVal} | ChrgBr: ${chrgBr}
+/ SENDER (DbtrAgt): ${senderDisplay} | RECEIVER (CdtrAgt): ${beneficiary.swiftCode}
 / Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
----------------------------------ISO 20022 PACS.009 PAYLOAD-----------------------------------------
-${xml}
+---------------------------------ISO 20022 PACS.008 DETAILS-----------------------------------------
+PmtId (InstrId)       : ${transaction.senderReference}
+PmtId (EndToEndId)    : ${transaction.transactionCode || transaction.senderReference}
+PmtId (UETR)          : ${uetrVal}
+IntrBkSttlmDt / Amt   : ${isoDateVal} / ${transaction.currency} ${formatNumber(transaction.amount)}
+Dbtr (Ordering Cust)  : ${institution.accountName} (${institution.accountNumber})
+  PstlAdr             : ${formatSingleLineAddress(institution) || institution.address}
+DbtrAgt (BICFI)       : ${institution.swiftCode} (${institution.bankName})
+CdtrAgt (BICFI)       : ${beneficiary.swiftCode} (${beneficiary.bankName})
+Cdtr (Beneficiary)    : ${beneficiary.accountName} (${receiverAccNo})${npwpLine}
+  PstlAdr             : ${formatSingleLineAddress(beneficiary) || beneficiary.address}
+RmtInf (Ustrd)        : ${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
 -------------------------------------------------------------------------------------`;
    };
 

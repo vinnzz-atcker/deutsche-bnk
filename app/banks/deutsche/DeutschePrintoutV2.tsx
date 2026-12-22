@@ -275,8 +275,32 @@ ${wrapField("***BANK ADDRESS     : ", receiverAddress)}
 ${wrapField("***ACCOUNT NAME     : ", receiverAccName)}${receiverNpwp ? "\n" + wrapField("***NPWP (TXID)      : ", receiverNpwp) : ""}
 ${wrapField("***ACCOUNT NUMBER   : ", receiverAccNo)}
 ***BICFI            : ${receiverSwift}
---------------------------ISO 20022 PACS.008 PAYLOAD (XML)----------------------------
-${pacs008Xml}
+--------------------------ISO 20022 PACS.008 MESSAGE---------------------------
+${wrapField("*** PmtId (InstrId)           : ", senderRef)}
+${wrapField("*** PmtId (EndToEndId)        : ", (transaction.transactionCode || senderRef).toUpperCase())}
+${wrapField("*** PmtId (UETR)              : ", uetrVal)}
+*** PmtTpInf (InstrPrty)      : ${(transaction.bankOperationCode || "CRED").toUpperCase()}
+*** IntrBkSttlmDt / Amt       : ${isoDateVal} / ${currencyUpper} ${amtFormatted}
+*** InstdAmt                  : ${currencyUpper} ${amtFormatted}
+*** ChrgBr (Details of Chg)   : ${chrgBr}
+*** Dbtr (Ordering Customer)  : ${senderAccName}
+${wrapField("    DbtrAcct (IBAN/Id)        : ", senderAccNo)}
+${wrapField("    Dbtr PstlAdr (StrtNm)     : ", `${institution.streetName || senderAddress}${institution.buildingNumber ? " No. " + institution.buildingNumber : ""}`)}
+${wrapField("    Dbtr PstlAdr (Twn/Pst/Ct) : ", `${institution.townName || ""} ${institution.postCode || ""} ${institution.country || ""}`.trim())}
+*** DbtrAgt (BICFI)           : ${senderSwift}
+${wrapField("    DbtrAgt Name              : ", senderBankName)}
+*** CdtrAgt (BICFI)           : ${receiverSwift}
+${wrapField("    CdtrAgt Name              : ", receiverBankName)}
+*** Cdtr (Beneficiary Cust)   : ${receiverAccName}${receiverNpwp ? "\n" + wrapField("    Cdtr NPWP (TXID)          : ", receiverNpwp) : ""}
+${wrapField("    CdtrAcct (IBAN/Id)        : ", receiverAccNo)}
+${wrapField("    Cdtr PstlAdr (StrtNm)     : ", `${beneficiary.streetName || receiverAddress}${beneficiary.buildingNumber ? " No. " + beneficiary.buildingNumber : ""}`)}
+${wrapField("    Cdtr PstlAdr (Twn/Sub/Ct) : ", `${beneficiary.townName || ""}${beneficiary.countrySubDivision ? ", " + beneficiary.countrySubDivision : ""} ${beneficiary.postCode || ""} ${beneficiary.country || ""}`.trim())}
+${wrapField("*** RmtInf (Ustrd)            : ", remittanceVal)}
+*** InstrForCdtrAgt           : FOR INVESTMENT
+            /// PLEASE ADVISE THE BENEFICIARY OF THIS PACS.008 TRANSFER. VALID FOR PAYMENT
+            /// UPON IDENTIFICATION, THE DAY OF RECEIPT. THIS IRREVOCABLE CASH BACKED
+            /// ISO 20022 PACS.008 TRANSFER CAN BE RELIED UPON FOR FULL CASH.
+*** RgltryRptg                : ${currencyUpper} ${amtFormatted}
 -----------------------------------NARRATIVE------------------------------------------
 ${narrativeMain}
 

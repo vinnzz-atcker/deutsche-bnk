@@ -238,8 +238,26 @@ MESSAGE OUTPUT REFERENCE  : ${(technical.msgOutputRef || "BNINIDJAXXX76102436987
 ${centerDashes("MESSAGE HEADER")}
 ${senderFormatted}
 ${receiverFormatted}
-${centerDashes("ISO 20022 PACS.008 PAYLOAD")}
-${pacs008Xml}
+${centerDashes("ISO 20022 PACS.008 MESSAGE")}
+PmtId (InstrId)     : ${(transaction.senderReference || "HSBC587069248914").toUpperCase()}
+PmtId (EndToEndId)  : ${(transaction.transactionCode || "HBUKGB4B248914").toUpperCase()}
+PmtId (UETR)        : ${uetrVal}
+PmtTpInf (InstrPrty): ${(transaction.bankOperationCode || "CRED").toUpperCase()}
+IntrBkSttlmDt / Amt : ${isoDateVal} / ${currencyName.toUpperCase()} ${ccySymbol}${amtFormatted}
+InstdAmt            : ${ccySymbol}${amtFormatted}
+ChrgBr              : ${chargesFormatted}
+Dbtr (Ordering)     : ${(institution.accountName || "XA FINANCIAL LTD").toUpperCase()}
+  DbtrAcct (IBAN)   : ${(institution.accountNumber || "GB32HBUK40086810148040").toUpperCase()}
+  Dbtr PstlAdr      : ${senderAddrResolved}
+DbtrAgt (BICFI)     : ${senderCode8} - ${(institution.bankName || "HSBC UK BANK PLC").toUpperCase()}
+CdtrAgt (BICFI)     : ${(receiverBank.swiftCode || "BNINIDJAXXX").toUpperCase()} - ${(receiverBank.bankName || "BANK NEGARA INDONESIA - PT (PERSERO)").toUpperCase()}
+Cdtr (Beneficiary)  : ${(beneficiary.accountName || "PT ALDO PUTRA MANDIRI BANDUNG").toUpperCase()}
+  CdtrAcct (Id)     : ${(beneficiary.accountNumber || "8980888829").toUpperCase()}
+  Cdtr PstlAdr      : ${beneficiaryAddrResolved}
+RmtInf (Ustrd)      : ${(transaction.remittanceInfo || "INVESTMENT").toUpperCase()}
+InstrForCdtrAgt     : PLEASE ADVICE THE BENEFICIARY OF THIS PACS.008 TRANSFER.
+                      VALID UPON IDENTIFICATION, THE DAY OF RECEIPT.
+RgltryRptg          : #${amtFormatted}#
 ${centerDashes("MESSAGE TRAILER")}
 {CHK: ${(technical.chk || "HBUKGB4B2119809863").toUpperCase()}}
 PKI SIGNATURE: ${(technical.pkiSignature || "MAC-EQUIVALENT").toUpperCase()}`;
