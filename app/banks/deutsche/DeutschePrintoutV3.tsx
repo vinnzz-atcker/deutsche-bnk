@@ -5,9 +5,6 @@ import Head from "next/head";
 import QRCode from "react-qr-code";
 import DeutschePOFBackground from "@/app/components/DeutschePOFBackground";
 import {
-  describeChargeBearer,
-  detectAccountScheme,
-  formatPostalStructured,
   formatSingleLineAddress,
   generateUETR,
   mapChargeBearer,
@@ -87,120 +84,105 @@ const DeutschePrintoutV3 = ({ data, onBack, isPublic = false }: { data: any, onB
         })()
       : "21/05/2025";
 
-   const generatePacs008Text = () => {
-      const senderDisplay = institution.senderName || institution.swiftCode;
-      const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
-      const chrgBrDesc = describeChargeBearer(transaction.charges);
-      const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
-      const fullDebtorAcc = `${institution.accountCode || ""}${institution.accountNumber || ""}`;
-      const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
-      const dbtrSch = detectAccountScheme(fullDebtorAcc) === "IBAN" ? "IBAN" : "Acct ID";
-      const cdtrSch = detectAccountScheme(receiverAccNo) === "IBAN" ? "IBAN" : "Acct ID";
-      const dbtrPstl = formatPostalStructured(institution, "DE");
-      const cdtrPstl = formatPostalStructured(beneficiary, "ID");
-      const receiverBankAddr = beneficiary.bankAddress || formatSingleLineAddress(beneficiary) || beneficiary.address;
-      const fmt = (lbl: string) => lbl.padEnd(27, " ") + ": ";
-
-      return `${topHeaderDate} ${postTime}
-INTERNATIONAL SWIFT FINplus CBPR+ (ISO 20022 pacs.008.001.08) - CUSTOMER'S COPY
------------------- SWIFT FINplus & APPLICATION HEADER (head.001.001.02) --------------------
-${fmt("Network Service")}swift.cbprplus.02 (SWIFT FINplus InterAct)
-${fmt("Message Definition")}pacs.008.001.08 (FIToFICustomerCreditTransfer)
-${fmt("Operator / Doc History")}${meta?.user} / ${meta?.documentHistory}
-${fmt("Creation Date & Time")}${isoDateVal}T${postTime}Z (${postDateFormatted} ${postTime})
-${fmt("Business Message ID")}${transaction.messageReference || "DEUTDEFF25210509445214461835"}
-${fmt("From (Sender / BICFI)")}${senderDisplay} (${institution.swiftCode}) - ${institution.bankName}
-${fmt("To (Receiver / BICFI)")}${beneficiary.swiftCode} - ${beneficiary.bankName}
-${fmt("Session / Message No")}${transaction.sessionNumber || "3216"} / ${transaction.messageNumber || "658906"} | NbOfTxs: 1 (INDA)
------------------- CREDIT TRANSFER TRANSACTION (pacs.008.001.08) ---------------------------
-${fmt("Instruction ID (InstrId)")}${transaction.senderReference}
-${fmt("End-To-End ID (EndToEndId)")}${transaction.transactionCode || transaction.senderReference}
-${fmt("UETR (Unique E2E Ref)")}${uetrVal}
-${fmt("Priority / Service Level")}NORM / G001 (${transaction.bankOperationCode || "CASH"})
-${fmt("Interbank Settlement Date")}${isoDateVal}
-${fmt("Interbank Settlement Amt")}${transaction.currency} ${formatNumber(transaction.amount)}
-${fmt("Instructed Amount")}${transaction.currency} ${formatNumber(transaction.instructedAmount || transaction.amount)}
-${fmt("Charge Bearer (ChrgBr)")}${chrgBrDesc}
-${fmt("Debtor Name (Dbtr)")}${institution.accountName}
-${fmt(`Debtor Account (${dbtrSch})`)}${fullDebtorAcc}
-${fmt("Debtor Street & Bldg No")}${dbtrPstl.streetLine}${dbtrPstl.townLine ? `\n${fmt("Debtor Post / Town / State")}${dbtrPstl.townLine}` : ""}
-${fmt("Debtor Country (ISO 3166)")}${dbtrPstl.countryLine}
-${fmt("Debtor Agent (DbtrAgt)")}${institution.swiftCode} - ${institution.bankName}
-${fmt("Creditor Agent (CdtrAgt)")}${beneficiary.swiftCode} - ${beneficiary.bankName}
-${fmt("Creditor Agent Address")}${receiverBankAddr}
-${fmt("Creditor Name (Cdtr)")}${beneficiary.accountName}${beneficiary.npwp ? `\n${fmt("Creditor Tax ID (NPWP)")}${beneficiary.npwp}` : ""}
-${fmt(`Creditor Account (${cdtrSch})`)}${receiverAccNo}
-${fmt("Creditor Street & Bldg No")}${cdtrPstl.streetLine}${cdtrPstl.townLine ? `\n${fmt("Creditor Post / Town / Prov")}${cdtrPstl.townLine}` : ""}
-${fmt("Creditor Country (ISO 3166)")}${cdtrPstl.countryLine}
-${fmt("Remittance Info (Ustrd)")}${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
---------------------------------------------------------------------------------------------`;
-   };
-
-   const generatePacs008SettlementText = () => {
+   const generateMT103Text = (isPage2 = false) => {
       const senderDisplay = institution.senderName || institution.swiftCode;
       const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
       const chrgBr = mapChargeBearer(transaction.charges);
-      const chrgBrDesc = describeChargeBearer(transaction.charges);
       const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
-      const fullDebtorAcc = `${institution.accountCode || ""}${institution.accountNumber || ""}`;
       const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
-      const dbtrPstl = formatPostalStructured(institution, "DE");
-      const cdtrPstl = formatPostalStructured(beneficiary, "ID");
-      const reqDn = `ou=xxx,o=${(institution.swiftCode || "DEUTDEFF").slice(0, 8).toLowerCase()},o=swift`;
-      const respDn = `ou=xxx,o=${(beneficiary.swiftCode || "BRINIDJA").slice(0, 8).toLowerCase()},o=swift`;
-      const fmt = (lbl: string) => lbl.padEnd(27, " ") + ": ";
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP (TXID): ${beneficiary.npwp}` : "";
+      const senderAddrLine = formatSingleLineAddress(institution) || institution.address;
+      const receiverAddrLine = formatSingleLineAddress(beneficiary) || beneficiary.bankAddress || beneficiary.address;
+      return `${topHeaderDate} ${postTime}
+INTERNATIONAL SWIFT ISO 20022 CBPR+ (pacs.008.001.08) CUSTOMER'S COPY ${institution.address}
+-------------------------------INSTANCE TYPE AND TRANSMISSION---------------------------------------
+/ User: ${meta?.user}
+/ Document History: ${meta?.documentHistory}
+/ Post Date: ${postDateFormatted} ${postTime}
+/ Message Type: pacs.008.001.08 (FIToFICustomerCreditTransfer)
+/ UETR: ${uetrVal} | ChrgBr: ${chrgBr}
+/ Message Reference: ${transaction.messageReference || "DEUTDEFF25210509445214461835"}
+/ SENDER (DbtrAgt): ${senderDisplay} | ${institution.bankName}
+/ BANK ADDRESS: ${senderAddrLine}
+/ ACCOUNT NAME (Dbtr): ${institution.accountName} | IBAN/NO: ${institution.accountCode || ""}${institution.accountNumber}
+/ RECEIVER (CdtrAgt): ${beneficiary.swiftCode} | ${beneficiary.bankName}
+/ BANK ADDRESS: ${receiverAddrLine}
+/ ACCOUNT NAME (Cdtr): ${beneficiary.accountName}${npwpLine}
+/ ACCOUNT/SORT NUMBER: ${receiverAccNo}
+/ Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
+---------------------------------ISO 20022 PACS.008 MESSAGE-----------------------------------------
+PmtId (InstrId)       : ${transaction.senderReference}
+PmtId (EndToEndId)    : ${transaction.transactionCode}
+PmtId (UETR)          : ${uetrVal}
+PmtTpInf (InstrPrty)  : ${transaction.bankOperationCode || "CASH"}
+IntrBkSttlmDt / Amt   : ${isoDateVal} / ${transaction.currency} ${formatNumber(transaction.amount)}
+InstdAmt              : ${transaction.currency} ${formatNumber(transaction.amount)}
+ChrgBr                : ${chrgBr}
+Dbtr (Ordering Cust)  : ${institution.accountName} (${institution.accountNumber})
+  PstlAdr (StrtNm)    : ${institution.streetName || institution.address} ${institution.buildingNumber || ""}
+  PstlAdr (Twn/Pst/Ct): ${institution.townName || ""} ${institution.postCode || ""} ${institution.country || "DE"}
+DbtrAgt (BICFI)       : ${institution.swiftCode} - ${institution.bankName}
+CdtrAgt (BICFI)       : ${beneficiary.swiftCode} - ${beneficiary.bankName}
+Cdtr (Beneficiary)    : ${beneficiary.accountName} (${receiverAccNo})${npwpLine}
+  PstlAdr (StrtNm)    : ${beneficiary.streetName || beneficiary.address} ${beneficiary.buildingNumber || ""}
+  PstlAdr (Twn/Sub/Ct): ${beneficiary.townName || ""}${beneficiary.countrySubDivision ? ", " + beneficiary.countrySubDivision : ""} ${beneficiary.postCode || ""} ${beneficiary.country || "ID"}
+RmtInf (Ustrd)        : ${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
+----------------------------------------------------------------------------------------------------`;
+   };
 
-      return `--------------------------------------------------------------------------------------------
-SWIFT FINplus ANSWERBACK & SETTLEMENT CONFIRMATION (ISO 20022 pacs.008.001.08)
-${fmt("Operator / Doc History")}${meta?.user} / ${meta?.documentHistory}
-${fmt("Execution Date & Time")}${postDateFormatted} ${postTime} (${isoDateVal}T${postTime}Z)
-${fmt("Network Service")}swift.cbprplus.02 (SWIFT FINplus InterAct)
-${fmt("Original Message Def")}pacs.008.001.08 (FIToFICustomerCreditTransfer)
-${fmt("Status Report Def")}pacs.002.001.10 (FIToFIPaymentStatusReport)
-${fmt("ISO 20022 Settlement Stat")}ACSP / ACCC (AcceptedSettlementCompleted - NetworkACK)
-${fmt("Requestor / Responder DN")}${reqDn} -> ${respDn}
-${fmt("Sender / Receiver BICFI")}${senderDisplay} (${institution.swiftCode}) -> ${beneficiary.swiftCode}
-${fmt("Session / Message No")}${transaction.sessionNumber || "3216"} / ${transaction.messageNumber || "658906"}
------------------- VERIFIED PACS.008.001.08 SETTLEMENT RECORD ------------------------------
-${fmt("Instruction ID (InstrId)")}${transaction.senderReference}
-${fmt("End-To-End ID (EndToEndId)")}${transaction.transactionCode || transaction.senderReference}
-${fmt("UETR (SWIFT gpi Tracker)")}${uetrVal}
-${fmt("Interbank Settlement Date")}${isoDateVal}
-${fmt("Interbank Settlement Amt")}${transaction.currency} ${formatNumber(transaction.amount)}
-${fmt("Charge Bearer (ChrgBr)")}${chrgBrDesc} [${chrgBr}]
-${fmt("Debtor (Ordering Party)")}${institution.accountName} (${fullDebtorAcc})
-${fmt("Debtor Structured Addr")}${dbtrPstl.streetLine}${dbtrPstl.townLine ? `, ${dbtrPstl.townLine}` : ""}, ${dbtrPstl.countryLine}
-${fmt("Debtor Agent (BICFI)")}${institution.swiftCode} - ${institution.bankName}
-${fmt("Creditor Agent (BICFI)")}${beneficiary.swiftCode} - ${beneficiary.bankName}
-${fmt("Creditor (Beneficiary)")}${beneficiary.accountName} (${receiverAccNo})${beneficiary.npwp ? `\n${fmt("Creditor Tax ID (NPWP)")}${beneficiary.npwp}` : ""}
-${fmt("Creditor Structured Addr")}${cdtrPstl.streetLine}${cdtrPstl.townLine ? `, ${cdtrPstl.townLine}` : ""}, ${cdtrPstl.countryLine}
-${fmt("Remittance Info (Ustrd)")}${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
-${fmt("PKI Non-Repudiation")}VERIFIED (SwSec:SignatureList SHA-256 / RSA-2048)
---------------------------------------------------------------------------------------------`;
+   const generateMT202Text = () => {
+      const senderDisplay = institution.senderName || institution.swiftCode;
+      const uetrVal = (transaction.uetr || generateUETR()).toLowerCase();
+      const chrgBr = mapChargeBearer(transaction.charges);
+      const isoDateVal = transaction.valueDate || new Date().toISOString().slice(0, 10);
+      const receiverAccNo = beneficiary.bankCode ? beneficiary.bankCode + beneficiary.accountNumber : beneficiary.accountNumber;
+      const npwpLine = beneficiary.npwp ? `\n/ NPWP (TXID): ${beneficiary.npwp}` : "";
+      return `-------------------------------------------------------------------------------------
+ANSWER BACK PAGE CONFIRMATION SYSTEM (ISO 20022 pacs.008)
+/ User: ${meta?.user}
+/ Document History: ${meta?.documentHistory}
+/ Post Date: ${postDateFormatted} ${postTime}
+/ Message Type: pacs.008.001.08 (FIToFICustomerCreditTransfer)
+/ UETR: ${uetrVal} | ChrgBr: ${chrgBr}
+/ SENDER (DbtrAgt): ${senderDisplay} | RECEIVER (CdtrAgt): ${beneficiary.swiftCode}
+/ Session Number: ${transaction.sessionNumber || "3476"} | Message Number: ${transaction.messageNumber || "987654"}
+---------------------------------ISO 20022 PACS.008 DETAILS-----------------------------------------
+PmtId (InstrId)       : ${transaction.senderReference}
+PmtId (EndToEndId)    : ${transaction.transactionCode || transaction.senderReference}
+PmtId (UETR)          : ${uetrVal}
+IntrBkSttlmDt / Amt   : ${isoDateVal} / ${transaction.currency} ${formatNumber(transaction.amount)}
+Dbtr (Ordering Cust)  : ${institution.accountName} (${institution.accountNumber})
+  PstlAdr             : ${formatSingleLineAddress(institution) || institution.address}
+DbtrAgt (BICFI)       : ${institution.swiftCode} (${institution.bankName})
+CdtrAgt (BICFI)       : ${beneficiary.swiftCode} (${beneficiary.bankName})
+Cdtr (Beneficiary)    : ${beneficiary.accountName} (${receiverAccNo})${npwpLine}
+  PstlAdr             : ${formatSingleLineAddress(beneficiary) || beneficiary.address}
+RmtInf (Ustrd)        : ${transaction.remittanceInfo || "INVOICE SETTLEMENT"}
+-------------------------------------------------------------------------------------`;
    };
 
    const generateNetworkDeliveryText = () => {
       const validLines = [
-         "0010 SwInt:RequestHeader,",
-         "0020 SwSec:SignatureList,",
-         "0030 AppHdr/head.001.001.02,",
-         "0040 GrpHdr/pacs.008.001.08,",
-         "0050 PmtId/InstrId-UETR,",
-         "0060 PmtTpInf/SvcLvl-G001,",
-         "0070 IntrBkSttlmAmt-Dt,",
-         "0080 ChrgBr/ISO20022,",
-         "0090 Dbtr/StructuredPstlAdr,",
-         "0100 DbtrAcct/SchemeId,",
-         "0110 DbtrAgt/BICFI-ISO9362,",
-         "0120 CdtrAgt/BICFI-ISO9362,",
-         "0130 Cdtr/StructuredPstlAdr,",
-         "0140 RmtInf/CBPRPlus-AML,",
-         "0150 SwInt:Response/NetACK,"
+         "02829298 CNT,",
+         "071392 RFF-DTM,",
+         "08D28270 RFF,",
+         "092875 DTM,",
+         "0D92020 USB-CTA-COM,",
+         "87293 USB,",
+         "OD8282 CTA,",
+         "OD828291 COM,",
+         "071392 ERC-FTX-5G4,",
+         "87293 ERC,",
+         "0892894 FTX,",
+         "09203395 RFF-FTX,",
+         "0829396 REF,",
+         "0829397 FTX,",
+         "02829298 UNT,"
       ];
       
       const indentedValidBlock = validLines.map(line => {
          const dotsNeeded = 61 - line.length - 5;
-         return "                " + line + ".".repeat(Math.max(2, dotsNeeded)) + "VALID";
+         return "                    " + line + ".".repeat(Math.max(0, dotsNeeded)) + "VALID";
       }).join('\n');
 
       return `${indentedValidBlock}
@@ -208,18 +190,18 @@ ${fmt("PKI Non-Repudiation")}VERIFIED (SwSec:SignatureList SHA-256 / RSA-2048)
 SERVER GLOBAL ID (ORIGIN) : DE0584
 SERVER GLOBAL IP  : 100.311.60.2/25/131.340/134 IDENTITY
 CODE : 43C DB JS DE 16DEXX
-APPLICATION : SWIFT FINplus CBPR+ (ISO 20022 WIRE TRANSFER)
+APPLICATION WIRE TRANSFER INTERNATIONAL
 
-NETWORK DELIVERY STATUS       : NetworkACK (swift.cbprplus.02)
-PRIORITY                      : DELIVERY / G001
-SETTLEMENT STATUS             : DELIVERED (ACSP / ACCC)
-REMARK                        : CBPR+ SCHEMA VALIDATED - OK
-AMOUNT                        : ${transaction.currency || "EUR"} ${formatNumber(transaction.amount)}
+NETWORK DELIVERY STATUS       : NETWORK ACK
+PRIORITY                      : DELIVERY
+URGENT                        : DELIVERED
+REMARK                        : OK
+AMOUNT                        : €${formatNumber(transaction.amount)}
 ORIGIN                        : ${institution.bankName}//${institution.address}
 DESTINATION                   : ${beneficiary.bankName}//${beneficiary.bankAddress || beneficiary.address}
 SIZE                          : OK
 DELIVERED END MESSAGE         : pacs.008.001.08 (FIToFICustomerCreditTransfer)
-LAU / PKI DIGEST              : AZ0006UZ415IT16
+MAC                           : AZ0006UZ415IT16
 CHK                           : CHK12479643218W019
 DATE                          : ${postDateFormatted}
 TIME                          : ${postTime}`;
@@ -357,12 +339,12 @@ TIME                          : ${postTime}`;
                   </div>
 
                   <div className="font-mono text-[11px] leading-[1.35] whitespace-pre-wrap text-black select-text">
-                     {generatePacs008Text()}
+                     {generateMT103Text(false)}
                   </div>
                </div>
             </div>
 
-            {/* PAGE 1-B (pacs.008 Settlement Confirmation) */}
+            {/* PAGE 1-B (MT202) */}
             <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-[#f1f7fd] text-black relative overflow-hidden shadow-2xl print:shadow-none box-border flex flex-col justify-between" style={{ minHeight: '1050px' }}>
                <DeutschePOFBackground />
                <div className="relative z-10">
@@ -385,7 +367,7 @@ TIME                          : ${postTime}`;
                   </div>
 
                   <div className="font-mono text-[11px] leading-[1.35] whitespace-pre-wrap text-black select-text">
-                     {generatePacs008SettlementText()}
+                     {generateMT202Text()}
                   </div>
                </div>
             </div>
@@ -432,7 +414,7 @@ TIME                          : ${postTime}`;
                </div>
             </div>
 
-            {/* PAGE 2 (pacs.008 Dark) */}
+            {/* PAGE 2 (MT103 Dark) */}
             <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative box-border flex flex-col justify-between" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
                <div>
                   <div className="flex justify-between items-start mb-5 w-full">
@@ -454,12 +436,12 @@ TIME                          : ${postTime}`;
                   </div>
 
                   <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
-                     {generatePacs008Text()}
+                     {generateMT103Text(true)}
                   </div>
                </div>
             </div>
 
-            {/* PAGE 3 (pacs.008 Settlement Dark) */}
+            {/* PAGE 3 (MT202 Dark) */}
             <div className="print-page-wrapper w-[750px] px-8 pt-7 pb-8 bg-black text-gray-200 print-bg shadow-2xl print:shadow-none relative box-border flex flex-col justify-between" style={{ minHeight: '1050px', backgroundColor: 'black' }}>
                <div>
                   <div className="flex justify-between items-start mb-5 w-full">
@@ -481,7 +463,7 @@ TIME                          : ${postTime}`;
                   </div>
 
                   <div className="font-mono text-[11px] leading-[1.38] whitespace-pre-wrap text-white font-medium tracking-wide select-text">
-                     {generatePacs008SettlementText()}
+                     {generateMT202Text()}
                   </div>
                </div>
             </div>
